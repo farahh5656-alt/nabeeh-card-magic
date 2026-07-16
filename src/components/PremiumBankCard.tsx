@@ -98,7 +98,7 @@ export function PremiumBankCard({
             <div className="text-left">
               <p className="text-[10px] opacity-70">الرصيد المتاح</p>
               <p className="text-xl font-bold tracking-tight">SAR 12,480.50</p>
-              <p className="mt-2 text-xs font-semibold">محمد النماء</p>
+              <p className="mt-2 text-xs font-semibold">فرح فهد</p>
             </div>
           </div>
         </div>
