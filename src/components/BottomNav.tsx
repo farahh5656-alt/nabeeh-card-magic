@@ -1,13 +1,15 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, ScanLine, Target, CreditCard, User } from "lucide-react";
+import { Home, ScanLine, Target, CreditCard, User, type LucideIcon } from "lucide-react";
 
-const TABS = [
+type Tab = { to: string; label: string; icon: LucideIcon; accent?: boolean };
+
+const TABS: Tab[] = [
   { to: "/home", label: "الرئيسية", icon: Home },
   { to: "/scan", label: "المسح الذكي", icon: ScanLine, accent: true },
   { to: "/goals", label: "الأهداف", icon: Target },
   { to: "/cards", label: "البطاقات", icon: CreditCard },
   { to: "/account", label: "حسابي", icon: User },
-] as const;
+];
 
 export function BottomNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
