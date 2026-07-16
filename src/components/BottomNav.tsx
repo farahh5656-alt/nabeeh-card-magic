@@ -1,5 +1,5 @@
-import { Link, useRouterState } from "@tanstack/react-router";
-const L = Link as any;
+import { Link as RawLink, useRouterState } from "@tanstack/react-router";
+const L = RawLink as any;
 import { Home, ScanLine, Target, CreditCard, User, type LucideIcon } from "lucide-react";
 
 type Tab = { to: string; label: string; icon: LucideIcon; accent?: boolean };
@@ -26,7 +26,7 @@ export function BottomNav() {
             const active = pathname === to || (to === "/home" && pathname === "/");
             if (accent) {
               return (
-                <Link
+                <L
                   key={to}
                   to={to}
                   className="relative -mt-8 flex h-16 w-16 items-center justify-center rounded-full text-white shadow-xl transition active:scale-95"
@@ -37,11 +37,11 @@ export function BottomNav() {
                   aria-label={label}
                 >
                   <Icon size={26} strokeWidth={2.2} />
-                </Link>
+                </L>
               );
             }
             return (
-              <Link
+              <L
                 key={to}
                 to={to}
                 className={`flex flex-1 flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 transition ${
@@ -52,7 +52,7 @@ export function BottomNav() {
                 <span className={`text-[10px] ${active ? "font-bold" : "font-medium"}`}>
                   {label}
                 </span>
-              </Link>
+              </L>
             );
           })}
         </div>
