@@ -1,8 +1,10 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import logo from "@/assets/namaa-logo.png";
 import nabeeh from "@/assets/nabeeh.png";
 import { CardLevelsStrip } from "@/components/CardLevelsStrip";
 import { PremiumBankCard } from "@/components/PremiumBankCard";
+import { BottomNav } from "@/components/BottomNav";
 import {
   currentUserPoints,
   getCurrentLevel,
@@ -25,19 +27,21 @@ function Home() {
   const current = getCurrentLevel();
   const next = getNextLevel();
   const progress = getProgress();
+  const [showRecent, setShowRecent] = useState(false);
 
   return (
     <main className="min-h-screen pb-32">
       {/* Header */}
       <header className="flex items-center justify-between px-5 pt-6">
-        <button
+        <Link
+          to="/account"
           aria-label="حسابي"
           className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30"
         >
-          <span className="text-sm font-bold">م</span>
-        </button>
+          <span className="text-sm font-bold">ف</span>
+        </Link>
 
-        <img src={logo} alt="نماء" width={72} height={72} className="object-contain" />
+        <img src={logo} alt="نماء" className="h-10 w-auto object-contain" />
 
         <button
           aria-label="التنبيهات"
@@ -56,7 +60,7 @@ function Home() {
       </header>
 
       {/* Streak pill */}
-      <div className="mt-5 flex justify-center">
+      <div className="mt-4 flex justify-center">
         <div className="flex items-center gap-2 rounded-full glass px-4 py-2">
           <span className="text-lg">🔥</span>
           <span className="text-sm font-bold text-primary">18 يومًا متتالية</span>
@@ -64,30 +68,15 @@ function Home() {
       </div>
 
       {/* Main card */}
-      <section className="mt-6 px-5">
+      <section className="mt-5 px-5">
         <PremiumBankCard level={current} unlocked isCurrent />
-      </section>
-
-      {/* Stats row */}
-      <section className="mt-4 grid grid-cols-2 gap-3 px-5">
-        <StatCard
-          label="المستوى"
-          value={current.arabic}
-          icon="👑"
-          onClick={() => navigate({ to: "/levels" })}
-        />
-        <StatCard
-          label="سلسلة الإنجاز"
-          value="18 يومًا"
-          icon="🔥"
-        />
       </section>
 
       {/* Progress to next level */}
       {next && (
         <section className="mt-4 px-5">
           <Link
-            to="/levels"
+            to="/cards"
             className="block rounded-3xl glass p-4 transition active:scale-[0.99]"
           >
             <div className="flex items-center justify-between text-xs">
@@ -112,38 +101,36 @@ function Home() {
         </section>
       )}
 
-      {/* Smart Scan CTA */}
-      <section className="mt-5 px-5">
-        <button
-          className="animate-pulse-soft group relative flex w-full items-center justify-between overflow-hidden rounded-3xl px-6 py-5 text-right text-white shadow-xl transition active:scale-[0.98]"
-          style={{
-            background:
-              "linear-gradient(135deg, #E84797 0%, #E7A0CC 100%)",
-          }}
-        >
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/25 backdrop-blur-sm">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M3 9V6a3 3 0 013-3h3M21 9V6a3 3 0 00-3-3h-3M3 15v3a3 3 0 003 3h3M21 15v3a3 3 0 01-3 3h-3M8 12h8"
-                stroke="white"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </span>
-          <div>
-            <p className="text-[11px] opacity-90">الميزة الرئيسية</p>
-            <p className="text-lg font-bold">📸 المسح الذكي</p>
-            <p className="mt-0.5 text-[11px] opacity-90">امسح أي منتج وسيحلّله نَبيه فوراً</p>
-          </div>
-        </button>
+      {/* 3 interactive stat cards */}
+      <section className="mt-4 grid grid-cols-3 gap-2.5 px-5">
+        <StatCard
+          label="وفّرت هذا الأسبوع"
+          value="+620"
+          unit="SAR"
+          icon="✨"
+          gradient
+          onClick={() => navigate({ to: "/weekly-savings" })}
+        />
+        <StatCard
+          label="القرارات الذكية"
+          value="12"
+          unit="قرار"
+          icon="🏆"
+          onClick={() => navigate({ to: "/decisions" })}
+        />
+        <StatCard
+          label="أحدث قراراتي"
+          value="+219"
+          unit="SAR"
+          icon="🧠"
+          onClick={() => setShowRecent(true)}
+        />
       </section>
 
       {/* Levels strip preview */}
       <section className="mt-6">
         <div className="flex items-center justify-between px-5">
-          <Link to="/levels" className="text-xs font-semibold text-[#E84797]">
+          <Link to="/cards" className="text-xs font-semibold text-[#E84797]">
             عرض الكل
           </Link>
           <h2 className="text-base font-bold text-primary">مستويات البطاقة</h2>
@@ -178,29 +165,14 @@ function Home() {
         </div>
       </section>
 
-      {/* Levels count */}
-      <section className="mt-3 grid grid-cols-2 gap-3 px-5">
-        <StatCard label="قرارات ذكية" value="12 قرار" icon="🏆" />
-        <StatCard
-          label="وفّرت هذا الأسبوع"
-          value="+ 620 SAR"
-          icon="✨"
-          gradient
-        />
-      </section>
-
-      {/* Upgrade CTA */}
-      <section className="mt-5 px-5">
-        <button
-          onClick={() => navigate({ to: "/levels" })}
-          className="w-full rounded-full bg-primary py-4 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/30 transition active:scale-[0.98]"
-        >
-          {"<"} جرّب ترقية البطاقة للمستوى التالي
-        </button>
-      </section>
-
       {/* Nabeeh floating chat prompt */}
       <NabeehPrompt />
+
+      {/* Bottom nav */}
+      <BottomNav />
+
+      {/* Recent decisions modal */}
+      {showRecent && <RecentDecisionsModal onClose={() => setShowRecent(false)} />}
     </main>
   );
 }
@@ -208,12 +180,14 @@ function Home() {
 function StatCard({
   label,
   value,
+  unit,
   icon,
   gradient,
   onClick,
 }: {
   label: string;
   value: string;
+  unit?: string;
   icon?: string;
   gradient?: boolean;
   onClick?: () => void;
@@ -221,7 +195,7 @@ function StatCard({
   return (
     <button
       onClick={onClick}
-      className="rounded-3xl p-4 text-right transition active:scale-[0.98]"
+      className="rounded-2xl p-3 text-right transition active:scale-[0.96]"
       style={
         gradient
           ? {
@@ -238,22 +212,81 @@ function StatCard({
       }
     >
       <div className="flex items-center justify-between">
-        <span className="text-lg opacity-80">{icon}</span>
-        <p className={`text-[11px] ${gradient ? "text-white/80" : "text-muted-foreground"}`}>
+        <span className="text-base opacity-80">{icon}</span>
+        <p className={`text-[10px] leading-tight ${gradient ? "text-white/85" : "text-muted-foreground"}`}>
           {label}
         </p>
       </div>
-      <p className={`mt-2 text-xl font-bold ${gradient ? "text-white" : "text-primary"}`}>
+      <p className={`mt-2 text-lg font-bold ${gradient ? "text-white" : "text-primary"}`}>
         {value}
       </p>
+      {unit && (
+        <p className={`text-[10px] ${gradient ? "text-white/80" : "text-muted-foreground"}`}>
+          {unit}
+        </p>
+      )}
     </button>
+  );
+}
+
+function RecentDecisionsModal({ onClose }: { onClose: () => void }) {
+  const items = [
+    { emoji: "☕", text: "صنعت قهوتك في المنزل بدلاً من المقهى", save: 25 },
+    { emoji: "📱", text: "ألغيت اشتراك التطبيق", save: 49 },
+    { emoji: "🏷️", text: "استخدمت كود خصم", save: 60 },
+    { emoji: "🍳", text: "طبخت وجبة العشاء في المنزل", save: 85 },
+  ];
+  const total = items.reduce((a, b) => a + b.save, 0);
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md animate-slide-up rounded-t-[2rem] bg-white p-6"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-primary/20" />
+        <div className="flex items-center justify-between">
+          <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">
+            +{total} SAR
+          </span>
+          <h2 className="text-right text-lg font-bold text-primary">🧠 أحدث قراراتك الذكية</h2>
+        </div>
+
+        <ul className="mt-5 space-y-2.5">
+          {items.map((it, i) => (
+            <li
+              key={it.text}
+              className="flex items-center justify-between rounded-2xl bg-primary/5 p-3 animate-fade-in"
+              style={{ animationDelay: `${i * 70}ms` }}
+            >
+              <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-700 shadow-sm">
+                +{it.save} SAR
+              </span>
+              <div className="flex items-center gap-2.5 text-right">
+                <p className="text-xs font-semibold text-primary">{it.text}</p>
+                <span className="text-xl">{it.emoji}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <button
+          onClick={onClose}
+          className="mt-6 w-full rounded-full bg-primary py-3.5 text-sm font-bold text-white shadow-lg shadow-primary/30 active:scale-[0.98]"
+        >
+          إغلاق
+        </button>
+      </div>
+    </div>
   );
 }
 
 function NabeehPrompt() {
   const navigate = useNavigate();
   return (
-    <div className="fixed inset-x-0 bottom-4 z-30 px-4">
+    <div className="fixed inset-x-0 bottom-24 z-30 px-4">
       <div className="mx-auto flex max-w-md items-center gap-3 rounded-3xl glass p-3 pr-4 shadow-2xl">
         <button
           onClick={() => navigate({ to: "/chat" })}
@@ -261,8 +294,8 @@ function NabeehPrompt() {
           aria-label="افتح محادثة نَبيه"
         >
           <span className="animate-pulse-soft absolute inset-0 rounded-full" />
-          <span className="animate-float block h-14 w-14 overflow-hidden rounded-full ring-2 ring-white shadow-lg">
-            <img src={nabeeh} alt="نَبيه" className="h-full w-full object-cover" />
+          <span className="animate-float block h-14 w-14 overflow-hidden rounded-full ring-2 ring-white shadow-lg bg-white">
+            <img src={nabeeh} alt="نَبيه" className="h-full w-full object-cover object-top" />
           </span>
           <span className="absolute bottom-0 left-0 h-3 w-3 rounded-full bg-emerald-400 ring-2 ring-white" />
         </button>
@@ -272,7 +305,6 @@ function NabeehPrompt() {
         >
           <p className="text-[11px] font-semibold text-[#E84797]">نَبيه · مساعدك المالي</p>
           <p className="text-xs text-primary">حيّاك الله! جاهز نتخذ قرار مالي ذكي اليوم؟</p>
-          <p className="mt-0.5 text-[10px] text-muted-foreground">اضغط للمحادثة ←</p>
         </button>
       </div>
     </div>

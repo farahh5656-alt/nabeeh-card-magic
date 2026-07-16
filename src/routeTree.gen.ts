@@ -9,13 +9,30 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as WeeklySavingsRouteImport } from './routes/weekly-savings'
+import { Route as ScanRouteImport } from './routes/scan'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as HomeRouteImport } from './routes/home'
+import { Route as GoalsRouteImport } from './routes/goals'
+import { Route as DecisionsHistoryRouteImport } from './routes/decisions-history'
+import { Route as DecisionsRouteImport } from './routes/decisions'
 import { Route as ChatRouteImport } from './routes/chat'
+import { Route as CardsRouteImport } from './routes/cards'
+import { Route as AccountRouteImport } from './routes/account'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LevelsIndexRouteImport } from './routes/levels.index'
 import { Route as LevelsLevelRouteImport } from './routes/levels.$level'
 
+const WeeklySavingsRoute = WeeklySavingsRouteImport.update({
+  id: '/weekly-savings',
+  path: '/weekly-savings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ScanRoute = ScanRouteImport.update({
+  id: '/scan',
+  path: '/scan',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -26,9 +43,34 @@ const HomeRoute = HomeRouteImport.update({
   path: '/home',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GoalsRoute = GoalsRouteImport.update({
+  id: '/goals',
+  path: '/goals',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DecisionsHistoryRoute = DecisionsHistoryRouteImport.update({
+  id: '/decisions-history',
+  path: '/decisions-history',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DecisionsRoute = DecisionsRouteImport.update({
+  id: '/decisions',
+  path: '/decisions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ChatRoute = ChatRouteImport.update({
   id: '/chat',
   path: '/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CardsRoute = CardsRouteImport.update({
+  id: '/cards',
+  path: '/cards',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -49,55 +91,130 @@ const LevelsLevelRoute = LevelsLevelRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
+  '/cards': typeof CardsRoute
   '/chat': typeof ChatRoute
+  '/decisions': typeof DecisionsRoute
+  '/decisions-history': typeof DecisionsHistoryRoute
+  '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
+  '/scan': typeof ScanRoute
+  '/weekly-savings': typeof WeeklySavingsRoute
   '/levels/$level': typeof LevelsLevelRoute
   '/levels/': typeof LevelsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
+  '/cards': typeof CardsRoute
   '/chat': typeof ChatRoute
+  '/decisions': typeof DecisionsRoute
+  '/decisions-history': typeof DecisionsHistoryRoute
+  '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
+  '/scan': typeof ScanRoute
+  '/weekly-savings': typeof WeeklySavingsRoute
   '/levels/$level': typeof LevelsLevelRoute
   '/levels': typeof LevelsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/account': typeof AccountRoute
+  '/cards': typeof CardsRoute
   '/chat': typeof ChatRoute
+  '/decisions': typeof DecisionsRoute
+  '/decisions-history': typeof DecisionsHistoryRoute
+  '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
+  '/scan': typeof ScanRoute
+  '/weekly-savings': typeof WeeklySavingsRoute
   '/levels/$level': typeof LevelsLevelRoute
   '/levels/': typeof LevelsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/chat' | '/home' | '/login' | '/levels/$level' | '/levels/'
+  fullPaths:
+    | '/'
+    | '/account'
+    | '/cards'
+    | '/chat'
+    | '/decisions'
+    | '/decisions-history'
+    | '/goals'
+    | '/home'
+    | '/login'
+    | '/scan'
+    | '/weekly-savings'
+    | '/levels/$level'
+    | '/levels/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/chat' | '/home' | '/login' | '/levels/$level' | '/levels'
+  to:
+    | '/'
+    | '/account'
+    | '/cards'
+    | '/chat'
+    | '/decisions'
+    | '/decisions-history'
+    | '/goals'
+    | '/home'
+    | '/login'
+    | '/scan'
+    | '/weekly-savings'
+    | '/levels/$level'
+    | '/levels'
   id:
     | '__root__'
     | '/'
+    | '/account'
+    | '/cards'
     | '/chat'
+    | '/decisions'
+    | '/decisions-history'
+    | '/goals'
     | '/home'
     | '/login'
+    | '/scan'
+    | '/weekly-savings'
     | '/levels/$level'
     | '/levels/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccountRoute: typeof AccountRoute
+  CardsRoute: typeof CardsRoute
   ChatRoute: typeof ChatRoute
+  DecisionsRoute: typeof DecisionsRoute
+  DecisionsHistoryRoute: typeof DecisionsHistoryRoute
+  GoalsRoute: typeof GoalsRoute
   HomeRoute: typeof HomeRoute
   LoginRoute: typeof LoginRoute
+  ScanRoute: typeof ScanRoute
+  WeeklySavingsRoute: typeof WeeklySavingsRoute
   LevelsLevelRoute: typeof LevelsLevelRoute
   LevelsIndexRoute: typeof LevelsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/weekly-savings': {
+      id: '/weekly-savings'
+      path: '/weekly-savings'
+      fullPath: '/weekly-savings'
+      preLoaderRoute: typeof WeeklySavingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/scan': {
+      id: '/scan'
+      path: '/scan'
+      fullPath: '/scan'
+      preLoaderRoute: typeof ScanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -112,11 +229,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HomeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/goals': {
+      id: '/goals'
+      path: '/goals'
+      fullPath: '/goals'
+      preLoaderRoute: typeof GoalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/decisions-history': {
+      id: '/decisions-history'
+      path: '/decisions-history'
+      fullPath: '/decisions-history'
+      preLoaderRoute: typeof DecisionsHistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/decisions': {
+      id: '/decisions'
+      path: '/decisions'
+      fullPath: '/decisions'
+      preLoaderRoute: typeof DecisionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/chat': {
       id: '/chat'
       path: '/chat'
       fullPath: '/chat'
       preLoaderRoute: typeof ChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cards': {
+      id: '/cards'
+      path: '/cards'
+      fullPath: '/cards'
+      preLoaderRoute: typeof CardsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -145,9 +297,16 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccountRoute: AccountRoute,
+  CardsRoute: CardsRoute,
   ChatRoute: ChatRoute,
+  DecisionsRoute: DecisionsRoute,
+  DecisionsHistoryRoute: DecisionsHistoryRoute,
+  GoalsRoute: GoalsRoute,
   HomeRoute: HomeRoute,
   LoginRoute: LoginRoute,
+  ScanRoute: ScanRoute,
+  WeeklySavingsRoute: WeeklySavingsRoute,
   LevelsLevelRoute: LevelsLevelRoute,
   LevelsIndexRoute: LevelsIndexRoute,
 }
