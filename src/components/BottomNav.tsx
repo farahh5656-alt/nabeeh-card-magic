@@ -1,6 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-// Cast Link "to" to any because path types are strict; targets are real routes.
-const L = Link as unknown as (props: { to: string; className?: string; style?: React.CSSProperties; children?: React.ReactNode; "aria-label"?: string }) => JSX.Element;
+const L = Link as any;
 import { Home, ScanLine, Target, CreditCard, User, type LucideIcon } from "lucide-react";
 
 type Tab = { to: string; label: string; icon: LucideIcon; accent?: boolean };
