@@ -13,6 +13,8 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as ChatRouteImport } from './routes/chat'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as LevelsIndexRouteImport } from './routes/levels.index'
+import { Route as LevelsLevelRouteImport } from './routes/levels.$level'
 
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
@@ -34,18 +36,32 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LevelsIndexRoute = LevelsIndexRouteImport.update({
+  id: '/levels/',
+  path: '/levels/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LevelsLevelRoute = LevelsLevelRouteImport.update({
+  id: '/levels/$level',
+  path: '/levels/$level',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/chat': typeof ChatRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
+  '/levels/$level': typeof LevelsLevelRoute
+  '/levels/': typeof LevelsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/chat': typeof ChatRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
+  '/levels/$level': typeof LevelsLevelRoute
+  '/levels': typeof LevelsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +69,22 @@ export interface FileRoutesById {
   '/chat': typeof ChatRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
+  '/levels/$level': typeof LevelsLevelRoute
+  '/levels/': typeof LevelsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/chat' | '/home' | '/login'
+  fullPaths: '/' | '/chat' | '/home' | '/login' | '/levels/$level' | '/levels/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/chat' | '/home' | '/login'
-  id: '__root__' | '/' | '/chat' | '/home' | '/login'
+  to: '/' | '/chat' | '/home' | '/login' | '/levels/$level' | '/levels'
+  id:
+    | '__root__'
+    | '/'
+    | '/chat'
+    | '/home'
+    | '/login'
+    | '/levels/$level'
+    | '/levels/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +92,8 @@ export interface RootRouteChildren {
   ChatRoute: typeof ChatRoute
   HomeRoute: typeof HomeRoute
   LoginRoute: typeof LoginRoute
+  LevelsLevelRoute: typeof LevelsLevelRoute
+  LevelsIndexRoute: typeof LevelsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +126,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/levels/': {
+      id: '/levels/'
+      path: '/levels'
+      fullPath: '/levels/'
+      preLoaderRoute: typeof LevelsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/levels/$level': {
+      id: '/levels/$level'
+      path: '/levels/$level'
+      fullPath: '/levels/$level'
+      preLoaderRoute: typeof LevelsLevelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +148,8 @@ const rootRouteChildren: RootRouteChildren = {
   ChatRoute: ChatRoute,
   HomeRoute: HomeRoute,
   LoginRoute: LoginRoute,
+  LevelsLevelRoute: LevelsLevelRoute,
+  LevelsIndexRoute: LevelsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
