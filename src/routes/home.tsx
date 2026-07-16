@@ -4,7 +4,6 @@ import nabeeh from "@/assets/nabeeh.png";
 import { CardLevelsStrip } from "@/components/CardLevelsStrip";
 import { PremiumBankCard } from "@/components/PremiumBankCard";
 import {
-  LEVELS,
   currentUserPoints,
   getCurrentLevel,
   getNextLevel,
