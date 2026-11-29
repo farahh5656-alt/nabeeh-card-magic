@@ -1,185 +1,173 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { AppHeader } from "@/components/NamaaLogo";
 import { BottomNav } from "@/components/BottomNav";
 import nabeeh from "@/assets/nabeeh.png";
+import { analyzeProduct } from "@/lib/scan.functions";
+import type { ScanResult } from "@/lib/budget";
 
 export const Route = createFileRoute("/scan")({
   component: ScanPage,
   head: () => ({
     meta: [
       { title: "المسح الذكي | نماء" },
-      { name: "description", content: "امسح أي منتج ودع نَبيه يحلله لك فوراً." },
+      { name: "description", content: "صوّر أي منتج بكاميرا جوالك ودع نَبيه يحلله حسب ميزانيتك." },
+      { property: "og:title", content: "المسح الذكي | نماء" },
+      { property: "og:description", content: "صوّر أي منتج بكاميرا جوالك ودع نَبيه يحلله حسب ميزانيتك." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
 });
 
-type Category = "need" | "luxury";
-interface Product {
-  name: string;
-  price: number;
-  category: Category;
-  budgetImpact: string;
-  suggestion: string;
-  save: number;
-  emoji: string;
+type Phase = "idle" | "starting" | "live" | "analyzing" | "done" | "error";
+
+const VERDICT: Record<ScanResult["verdict"], { label: string; cls: string }> = {
+  affordable: { label: "✅ مناسب لميزانيتك", cls: "bg-emerald-100 text-emerald-700" },
+  affects_goals: { label: "⚠️ قد يؤثر على أهداف الادخار", cls: "bg-amber-100 text-amber-700" },
+  over_budget: { label: "⛔ يتجاوز ميزانيتك", cls: "bg-red-100 text-red-700" },
+  unknown: { label: "❔ نحتاج السعر للتقييم", cls: "bg-white/70 text-primary" },
+};
+
+function cameraError(e: unknown): string {
+  const n = (e as { name?: string })?.name;
+  if (n === "NotAllowedError" || n === "SecurityError") return "تم رفض الوصول للكاميرا. فعّل إذن الكاميرا من إعدادات المتصفح وجرب مرة ثانية.";
+  if (n === "NotFoundError" || n === "OverconstrainedError") return "ما لقينا كاميرا في جهازك.";
+  if (n === "NotReadableError") return "الكاميرا مستخدمة من تطبيق ثاني، سكّره وجرب.";
+  return "تعذر تشغيل الكاميرا.";
 }
 
-const CATALOG: Product[] = [
-  {
-    name: "قهوة من المقهى",
-    price: 22,
-    category: "luxury",
-    emoji: "☕",
-    budgetImpact: "لو تكررت يومياً = 660 ريال شهرياً من ميزانية الترفيه.",
-    suggestion: "جهّز قهوتك ببيتك، الطعم قريب والفرق يروح لهدفك.",
-    save: 18,
-  },
-  {
-    name: "سماعات لاسلكية",
-    price: 499,
-    category: "luxury",
-    emoji: "🎧",
-    budgetImpact: "تستهلك 34% من ميزانية الإلكترونيات لهذا الشهر.",
-    suggestion: "أجّل الشراء 30 يوم — عادة الرغبة تخف والسعر ينزل.",
-    save: 499,
-  },
-  {
-    name: "خبز وحليب",
-    price: 18,
-    category: "need",
-    emoji: "🥛",
-    budgetImpact: "ضمن حدود ميزانية البقالة الأسبوعية.",
-    suggestion: "شراء ذكي — استمر بالتخطيط الأسبوعي للبقالة.",
-    save: 0,
-  },
-  {
-    name: "وجبة مطعم فاخر",
-    price: 185,
-    category: "luxury",
-    emoji: "🍽️",
-    budgetImpact: "تعادل 3 وجبات منزلية — تأثير متوسط على الميزانية.",
-    suggestion: "خصّص وجبة خارجية واحدة بالأسبوع فقط.",
-    save: 120,
-  },
-  {
-    name: "اشتراك تطبيق شهري",
-    price: 49,
-    category: "luxury",
-    emoji: "📱",
-    budgetImpact: "588 ريال سنوياً من ميزانية الاشتراكات.",
-    suggestion: "ألغِ الاشتراك واستخدم البديل المجاني.",
-    save: 49,
-  },
-];
-
 function ScanPage() {
-  const [scanning, setScanning] = useState(false);
-  const [result, setResult] = useState<Product | null>(null);
+  const analyze = useServerFn(analyzeProduct);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [error, setError] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [result, setResult] = useState<ScanResult | null>(null);
+  const [manualPrice, setManualPrice] = useState("");
 
-  const runScan = () => {
-    setResult(null);
-    setScanning(true);
-    setTimeout(() => {
-      const pick = CATALOG[Math.floor(Math.random() * CATALOG.length)];
-      setResult(pick);
-      setScanning(false);
-    }, 1400);
+  const stop = () => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
   };
+  useEffect(() => stop, []);
+
+  const start = async () => {
+    setError(""); setResult(null); setPhoto(null);
+    if (!window.isSecureContext) { setError("الكاميرا تحتاج اتصال آمن (HTTPS)."); setPhase("error"); return; }
+    if (!navigator.mediaDevices?.getUserMedia) { setError("متصفحك لا يدعم الكاميرا."); setPhase("error"); return; }
+    setPhase("starting");
+    try {
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
+      } catch (e) {
+        if ((e as { name?: string })?.name === "OverconstrainedError") stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        else throw e;
+      }
+      streamRef.current = stream;
+      setPhase("live");
+      requestAnimationFrame(() => {
+        if (videoRef.current) { videoRef.current.srcObject = stream; void videoRef.current.play(); }
+      });
+    } catch (e) { setError(cameraError(e)); setPhase("error"); }
+  };
+
+  const runAnalysis = async (img: string, price?: number) => {
+    setPhase("analyzing"); setError("");
+    try {
+      const r = await analyze({ data: price ? { image: img, manualPrice: price } : { image: img } });
+      if (r.ok) { setResult(r.result); setPhase("done"); } else { setError(r.error); setPhase("error"); }
+    } catch { setError("صار خطأ بالاتصال، جرّب مرة ثانية."); setPhase("error"); }
+  };
+
+  const capture = () => {
+    const v = videoRef.current;
+    if (!v || !v.videoWidth) return;
+    const scale = Math.min(1, 1024 / Math.max(v.videoWidth, v.videoHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(v.videoWidth * scale); c.height = Math.round(v.videoHeight * scale);
+    c.getContext("2d")?.drawImage(v, 0, 0, c.width, c.height);
+    const img = c.toDataURL("image/jpeg", 0.85);
+    stop(); setPhoto(img); void runAnalysis(img);
+  };
+
+  const live = phase === "live" || phase === "starting";
 
   return (
     <main className="min-h-screen pb-32">
       <AppHeader title="المسح الذكي" back="/home" />
-
-      {/* Scanner viewport */}
       <section className="px-5">
-        <div
-          className="relative flex h-72 items-center justify-center overflow-hidden rounded-[2rem] border border-white/60"
-          style={{
-            background:
-              "linear-gradient(135deg, rgba(148,194,218,0.35) 0%, rgba(232,71,151,0.15) 100%)",
-          }}
-        >
-          {/* corner brackets */}
-          {["top-4 right-4 border-t-2 border-r-2", "top-4 left-4 border-t-2 border-l-2", "bottom-4 right-4 border-b-2 border-r-2", "bottom-4 left-4 border-b-2 border-l-2"].map(
-            (c) => (
-              <span key={c} className={`absolute h-6 w-6 rounded-md border-[#E84797] ${c}`} />
-            ),
+        <div className="relative flex h-80 items-center justify-center overflow-hidden rounded-[2rem] border border-white/60"
+          style={{ background: "linear-gradient(135deg, rgba(148,194,218,0.35) 0%, rgba(232,71,151,0.15) 100%)" }}>
+          {live && <video ref={videoRef} playsInline muted autoPlay className="absolute inset-0 h-full w-full object-cover" />}
+          {photo && !live && <img src={photo} alt="المنتج" className="absolute inset-0 h-full w-full object-cover" />}
+          {["top-4 right-4 border-t-2 border-r-2", "top-4 left-4 border-t-2 border-l-2", "bottom-4 right-4 border-b-2 border-r-2", "bottom-4 left-4 border-b-2 border-l-2"].map((c) => (
+            <span key={c} className={`absolute z-10 h-6 w-6 rounded-md border-[#E84797] ${c}`} />
+          ))}
+          {phase === "analyzing" && (
+            <div className="absolute inset-x-8 z-10 h-1 rounded-full bg-[#E84797] shadow-[0_0_18px_#E84797]" style={{ animation: "scanline 1.4s ease-in-out infinite alternate" }} />
           )}
-          {scanning && (
-            <div
-              className="absolute inset-x-8 h-1 rounded-full bg-[#E84797] shadow-[0_0_18px_#E84797]"
-              style={{ animation: "scanline 1.4s ease-in-out infinite alternate" }}
-            />
+          {!live && !photo && (
+            <div className="px-6 text-center">
+              <p className="text-6xl">📸</p>
+              <p className="mt-2 text-sm text-primary/70">{phase === "error" ? error : "اضغط ابدأ المسح لفتح الكاميرا"}</p>
+            </div>
           )}
-          <div className="text-center">
-            <p className="text-6xl">📸</p>
-            <p className="mt-2 text-sm text-primary/70">
-              {scanning ? "جاري تحليل المنتج..." : "وجّه الكاميرا نحو المنتج"}
-            </p>
-          </div>
+          {phase === "analyzing" && (
+            <p className="absolute bottom-6 z-10 rounded-full bg-white/80 px-4 py-1.5 text-xs font-bold text-primary">نَبيه يحلل المنتج...</p>
+          )}
         </div>
 
-        <button
-          onClick={runScan}
-          disabled={scanning}
-          className="mt-4 w-full rounded-full py-4 text-sm font-bold text-white shadow-lg transition active:scale-[0.98] disabled:opacity-70"
-          style={{
-            background: "linear-gradient(135deg, #E84797 0%, #E7A0CC 100%)",
-            boxShadow: "0 10px 30px -10px rgba(232,71,151,0.55)",
-          }}
-        >
-          {scanning ? "..." : "📷 ابدأ المسح الآن"}
-        </button>
+        {phase === "live" ? (
+          <div className="mt-4 flex items-center gap-3">
+            <button onClick={() => { stop(); setPhase("idle"); }} className="rounded-full glass px-5 py-4 text-sm font-bold text-primary">إلغاء</button>
+            <button onClick={capture} className="flex-1 rounded-full py-4 text-sm font-bold text-white shadow-lg transition active:scale-[0.98]"
+              style={{ background: "linear-gradient(135deg, #E84797 0%, #E7A0CC 100%)" }}>⚪ التقط صورة المنتج</button>
+          </div>
+        ) : (
+          <button onClick={start} disabled={phase === "starting" || phase === "analyzing"}
+            className="mt-4 w-full rounded-full py-4 text-sm font-bold text-white shadow-lg transition active:scale-[0.98] disabled:opacity-70"
+            style={{ background: "linear-gradient(135deg, #E84797 0%, #E7A0CC 100%)", boxShadow: "0 10px 30px -10px rgba(232,71,151,0.55)" }}>
+            {phase === "analyzing" ? "..." : phase === "done" || phase === "error" ? "📷 امسح منتج آخر" : "📷 ابدأ المسح الآن"}
+          </button>
+        )}
+        {phase === "error" && photo && <p className="mt-3 text-center text-xs text-red-600">{error}</p>}
       </section>
 
-      {/* Result */}
-      {result && (
+      {result && phase === "done" && (
         <section className="mt-6 animate-fade-in px-5">
           <div className="rounded-3xl glass p-5">
-            <div className="flex items-start justify-between">
-              <span
-                className={`rounded-full px-3 py-1 text-[11px] font-bold ${
-                  result.category === "need"
-                    ? "bg-emerald-100 text-emerald-700"
-                    : "bg-[#E7A0CC]/30 text-[#E84797]"
-                }`}
-              >
-                {result.category === "need" ? "🟢 حاجة" : "🌸 كماليات"}
-              </span>
+            <div className="flex items-start justify-between gap-3">
+              <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${VERDICT[result.verdict].cls}`}>{VERDICT[result.verdict].label}</span>
               <div className="text-right">
-                <p className="text-4xl">{result.emoji}</p>
-                <p className="mt-1 text-base font-bold text-primary">{result.name}</p>
-                <p className="text-xs text-muted-foreground">SAR {result.price}</p>
+                <p className="text-base font-bold text-primary">{result.identified ? result.productName : "ما قدرت أتعرف على المنتج"}</p>
+                <p className="text-xs text-muted-foreground">
+                  {result.price != null ? `SAR ${result.price}${result.priceSource === "estimate" ? " (سعر تقريبي)" : ""}` : "السعر غير متوفر"}
+                  {" · "}{result.category === "need" ? "حاجة" : "كماليات"}
+                </p>
               </div>
             </div>
-
-            <Row icon="📊" label="تأثيره على الميزانية" text={result.budgetImpact} />
-            <Row icon="💡" label="اقتراح نَبيه" text={result.suggestion} />
-
-            {result.save > 0 && (
-              <div
-                className="mt-4 rounded-2xl p-4 text-white"
-                style={{ background: "linear-gradient(135deg, #4E7CB2 0%, #203F9A 100%)" }}
-              >
-                <p className="text-[11px] opacity-80">قد توفّر</p>
-                <p className="text-2xl font-bold">+ {result.save} SAR</p>
-                <p className="mt-1 text-[11px] opacity-90">إذا تجنّبت هذه الشراء الآن</p>
-              </div>
+            {result.identified && result.price == null && photo && (
+              <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); const p = Number(manualPrice); if (p > 0) void runAnalysis(photo, p); }}>
+                <button className="rounded-full bg-primary px-4 text-xs font-bold text-primary-foreground">حلّل</button>
+                <input inputMode="decimal" value={manualPrice} onChange={(e) => setManualPrice(e.target.value)} placeholder="اكتب السعر بالريال"
+                  className="flex-1 rounded-full bg-white/80 px-4 py-2.5 text-right text-sm text-primary focus:outline-none" />
+              </form>
             )}
-
+            <Row icon="📊" label="تأثيره على الميزانية" text={result.budgetImpact} />
+            <Row icon="🎯" label="تأثيره على أهدافك" text={result.goalImpact} />
             <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white/60 p-3">
               <img src={nabeeh} alt="نَبيه" className="h-10 w-10 rounded-full object-cover" />
-              <p className="text-xs text-primary">
-                <span className="font-bold text-[#E84797]">نَبيه:</span> القرار لك، أنا بس أنوّر لك الطريق ✨
-              </p>
+              <p className="text-right text-xs leading-relaxed text-primary"><span className="font-bold text-[#E84797]">نَبيه:</span> {result.recommendation}</p>
             </div>
           </div>
         </section>
       )}
 
       <style>{`@keyframes scanline { from { top: 15%; } to { top: 85%; } }`}</style>
-
       <BottomNav />
     </main>
   );
