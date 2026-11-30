@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import nabeeh from "@/assets/nabeeh.png";
+import ReactMarkdown from "react-markdown";
 
 export const Route = createFileRoute("/chat")({
   component: Chat,
@@ -32,20 +33,41 @@ function Chat() {
     scrollerRef.current?.scrollTo({ top: 9e9, behavior: "smooth" });
   }, [messages]);
 
-  const send = () => {
+  const [busy, setBusy] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const send = async () => {
     const text = input.trim();
-    if (!text) return;
-    setMessages((m) => [...m, { role: "user", text }]);
+    if (!text || busy) return;
+    const next: Msg[] = [...messages, { role: "user", text }];
+    setMessages([...next, { role: "bot", text: "" }]);
     setInput("");
-    setTimeout(() => {
-      setMessages((m) => [
-        ...m,
-        {
-          role: "bot",
-          text: "تمام! خلني أراجع مصاريفك وأعطيك اقتراح ذكي خلال ثواني ✨",
-        },
-      ]);
-    }, 700);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          messages: next.slice(seed.length).map((m) => ({ role: m.role === "bot" ? "assistant" : "user", content: m.text })),
+        }),
+      });
+      if (!res.ok || !res.body) throw new Error("bad");
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let acc = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        acc += dec.decode(value, { stream: true });
+        setMessages([...next, { role: "bot", text: acc }]);
+      }
+      if (!acc) setMessages([...next, { role: "bot", text: "ما وصلني رد، جرّب مرة ثانية." }]);
+    } catch {
+      setMessages([...next, { role: "bot", text: "⚠️ ما قدرت أتصل الحين، تأكد من الإنترنت وجرّب مرة ثانية." }]);
+    } finally {
+      setBusy(false);
+      inputRef.current?.focus();
+    }
   };
 
   return (
@@ -100,7 +122,21 @@ function Chat() {
                   : "rounded-br-md bg-white/80 text-primary shadow-sm"
               }`}
             >
-              {m.text}
+              {m.role === "bot" ? (
+                m.text ? (
+                  <div className="space-y-2 [&_ol]:list-decimal [&_ol]:pr-5 [&_ul]:list-disc [&_ul]:pr-5 [&_a]:underline" dir="auto">
+                    <ReactMarkdown>{m.text}</ReactMarkdown>
+                  </div>
+                ) : (
+                  <span className="inline-flex gap-1" aria-label="نَبيه يكتب">
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-primary/50" />
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-primary/50 [animation-delay:120ms]" />
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-primary/50 [animation-delay:240ms]" />
+                  </span>
+                )
+              ) : (
+                m.text
+              )}
             </div>
           </div>
         ))}
@@ -117,6 +153,7 @@ function Chat() {
         >
           <button
             type="submit"
+            disabled={busy}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-white transition active:scale-95"
             aria-label="إرسال"
           >
@@ -125,6 +162,9 @@ function Chat() {
             </svg>
           </button>
           <input
+            ref={inputRef}
+            autoFocus
+            dir="auto"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="اكتب رسالتك لنَبيه…"

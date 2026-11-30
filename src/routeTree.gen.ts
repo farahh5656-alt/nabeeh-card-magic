@@ -20,6 +20,7 @@ import { Route as HomeRouteImport } from './routes/home'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ScanRouteImport } from './routes/scan'
 import { Route as WeeklySavingsRouteImport } from './routes/weekly-savings'
+import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as LevelsIndexRouteImport } from './routes/levels.index'
 import { Route as LevelsLevelRouteImport } from './routes/levels.$level'
 
@@ -78,6 +79,11 @@ const WeeklySavingsRoute = WeeklySavingsRouteImport.update({
   path: '/weekly-savings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LevelsIndexRoute = LevelsIndexRouteImport.update({
   id: '/levels/',
   path: '/levels/',
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/scan': typeof ScanRoute
   '/weekly-savings': typeof WeeklySavingsRoute
+  '/api/chat': typeof ApiChatRoute
   '/levels/$level': typeof LevelsLevelRoute
   '/levels/': typeof LevelsIndexRoute
 }
@@ -116,6 +123,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/scan': typeof ScanRoute
   '/weekly-savings': typeof WeeklySavingsRoute
+  '/api/chat': typeof ApiChatRoute
   '/levels/$level': typeof LevelsLevelRoute
   '/levels': typeof LevelsIndexRoute
 }
@@ -132,6 +140,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/scan': typeof ScanRoute
   '/weekly-savings': typeof WeeklySavingsRoute
+  '/api/chat': typeof ApiChatRoute
   '/levels/$level': typeof LevelsLevelRoute
   '/levels/': typeof LevelsIndexRoute
 }
@@ -149,6 +158,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/scan'
     | '/weekly-savings'
+    | '/api/chat'
     | '/levels/$level'
     | '/levels/'
   fileRoutesByTo: FileRoutesByTo
@@ -164,6 +174,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/scan'
     | '/weekly-savings'
+    | '/api/chat'
     | '/levels/$level'
     | '/levels'
   id:
@@ -179,6 +190,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/scan'
     | '/weekly-savings'
+    | '/api/chat'
     | '/levels/$level'
     | '/levels/'
   fileRoutesById: FileRoutesById
@@ -195,6 +207,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ScanRoute: typeof ScanRoute
   WeeklySavingsRoute: typeof WeeklySavingsRoute
+  ApiChatRoute: typeof ApiChatRoute
   LevelsLevelRoute: typeof LevelsLevelRoute
   LevelsIndexRoute: typeof LevelsIndexRoute
 }
@@ -278,6 +291,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WeeklySavingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/levels/': {
       id: '/levels/'
       path: '/levels'
@@ -307,6 +327,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ScanRoute: ScanRoute,
   WeeklySavingsRoute: WeeklySavingsRoute,
+  ApiChatRoute: ApiChatRoute,
   LevelsLevelRoute: LevelsLevelRoute,
   LevelsIndexRoute: LevelsIndexRoute,
 }
