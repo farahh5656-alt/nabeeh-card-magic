@@ -18,6 +18,27 @@ const SYSTEM = `أنت "نَبيه"، المساعد الذكي في تطبيق 
 بيانات المستخدم المالية (بالريال السعودي، هذا كل المتوفر):
 ${JSON.stringify(USER_PROFILE)}`;
 
+async function readBalance(request: Request): Promise<string> {
+  const auth = request.headers.get("authorization");
+  if (!auth?.startsWith("Bearer ")) return "رصيد المستخدم الحالي في البنك: غير متوفر (المستخدم غير مسجّل دخول).";
+  try {
+    const { createClient } = await import("@supabase/supabase-js");
+    const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
+    const sb = createClient(process.env["SUPABASE_URL"]!, key, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: auth, apikey: key } },
+    });
+    const token = auth.slice(7);
+    const { data: u } = await sb.auth.getUser(token);
+    if (!u.user) return "رصيد المستخدم الحالي في البنك: غير متوفر.";
+    const { data } = await sb.from("financial_profiles").select("current_balance").eq("user_id", u.user.id).maybeSingle();
+    if (data?.current_balance == null) return "رصيد المستخدم الحالي في البنك: لم يُدخله المستخدم بعد (غير متوفر، لا تفترض قيمة).";
+    return `رصيد المستخدم الحالي في البنك كما أدخله بنفسه: ${Number(data.current_balance)} ريال سعودي. استخدمه في الحسابات ولا تعدّله.`;
+  } catch {
+    return "رصيد المستخدم الحالي في البنك: غير متوفر.";
+  }
+}
+
 export const Route = createFileRoute("/api/chat")({
   server: {
     handlers: {
@@ -30,13 +51,14 @@ export const Route = createFileRoute("/api/chat")({
           .map((m) => ({ role: m.role, content: m.content.slice(0, 8000) }));
         if (!msgs.length || msgs[msgs.length - 1]?.role !== "user") return new Response("bad request", { status: 400 });
 
+        const balanceNote = await readBalance(request);
         const enc = new TextEncoder();
         const stream = new ReadableStream({
           async start(controller) {
             try {
               const s = await streamResponse({
                 model: "openai/gpt-6.1-terra",
-                instructions: SYSTEM,
+                instructions: `${SYSTEM}\n${balanceNote}`,
                 input: msgs,
                 tools: [{ type: "web_search" }],
               });

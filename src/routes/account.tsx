@@ -14,6 +14,7 @@ export const Route = createFileRoute("/account")({
 });
 
 const MENU = [
+  { icon: "💰", label: "وضعي المالي (الرصيد)", to: "/onboarding" },
   { icon: "🏆", label: "أفضل قراراتي", to: "/decisions-history" },
   { icon: "🎯", label: "أهدافي", to: "/goals" },
   { icon: "💳", label: "بطاقاتي", to: "/cards" },

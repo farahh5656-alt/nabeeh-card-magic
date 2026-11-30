@@ -18,6 +18,7 @@ import { Route as DecisionsHistoryRouteImport } from './routes/decisions-history
 import { Route as GoalsRouteImport } from './routes/goals'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ScanRouteImport } from './routes/scan'
 import { Route as WeeklySavingsRouteImport } from './routes/weekly-savings'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
@@ -69,6 +70,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OnboardingRoute = OnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ScanRoute = ScanRouteImport.update({
   id: '/scan',
   path: '/scan',
@@ -105,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRoute
   '/scan': typeof ScanRoute
   '/weekly-savings': typeof WeeklySavingsRoute
   '/api/chat': typeof ApiChatRoute
@@ -121,6 +128,7 @@ export interface FileRoutesByTo {
   '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRoute
   '/scan': typeof ScanRoute
   '/weekly-savings': typeof WeeklySavingsRoute
   '/api/chat': typeof ApiChatRoute
@@ -138,6 +146,7 @@ export interface FileRoutesById {
   '/goals': typeof GoalsRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
+  '/onboarding': typeof OnboardingRoute
   '/scan': typeof ScanRoute
   '/weekly-savings': typeof WeeklySavingsRoute
   '/api/chat': typeof ApiChatRoute
@@ -156,6 +165,7 @@ export interface FileRouteTypes {
     | '/goals'
     | '/home'
     | '/login'
+    | '/onboarding'
     | '/scan'
     | '/weekly-savings'
     | '/api/chat'
@@ -172,6 +182,7 @@ export interface FileRouteTypes {
     | '/goals'
     | '/home'
     | '/login'
+    | '/onboarding'
     | '/scan'
     | '/weekly-savings'
     | '/api/chat'
@@ -188,6 +199,7 @@ export interface FileRouteTypes {
     | '/goals'
     | '/home'
     | '/login'
+    | '/onboarding'
     | '/scan'
     | '/weekly-savings'
     | '/api/chat'
@@ -205,6 +217,7 @@ export interface RootRouteChildren {
   GoalsRoute: typeof GoalsRoute
   HomeRoute: typeof HomeRoute
   LoginRoute: typeof LoginRoute
+  OnboardingRoute: typeof OnboardingRoute
   ScanRoute: typeof ScanRoute
   WeeklySavingsRoute: typeof WeeklySavingsRoute
   ApiChatRoute: typeof ApiChatRoute
@@ -277,6 +290,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/onboarding': {
+      id: '/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/scan': {
       id: '/scan'
       path: '/scan'
@@ -325,6 +345,7 @@ const rootRouteChildren: RootRouteChildren = {
   GoalsRoute: GoalsRoute,
   HomeRoute: HomeRoute,
   LoginRoute: LoginRoute,
+  OnboardingRoute: OnboardingRoute,
   ScanRoute: ScanRoute,
   WeeklySavingsRoute: WeeklySavingsRoute,
   ApiChatRoute: ApiChatRoute,

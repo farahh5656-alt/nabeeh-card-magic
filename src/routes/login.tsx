@@ -1,6 +1,8 @@
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { NamaaLogo } from "@/components/NamaaLogo";
+import { supabase } from "@/integrations/supabase/client";
+import { getMyProfile } from "@/lib/financial-profile";
 
 export const Route = createFileRoute("/login")({
   component: Login,
@@ -16,6 +18,57 @@ function Login() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const goNext = async () => {
+    const r = await getMyProfile();
+    navigate({ to: r && !r.profile?.onboarding_completed ? "/onboarding" : "/home", replace: true });
+  };
+
+  const handleSubmit = async () => {
+    setMsg(null);
+    if (password.length < 6) return setMsg({ ok: false, text: "كلمة المرور لازم تكون 6 أحرف على الأقل." });
+    setBusy(true);
+    try {
+      if (mode === "signup") {
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { emailRedirectTo: `${window.location.origin}/login` },
+        });
+        if (error) throw error;
+        if (data.session) return await goNext();
+        setMsg({ ok: true, text: "أرسلنا لك رابط تأكيد على بريدك، أكّده ثم سجّل دخولك." });
+        setMode("signin");
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (error) throw error;
+        await goNext();
+      }
+    } catch (e) {
+      const m = e instanceof Error ? e.message : "";
+      setMsg({
+        ok: false,
+        text: /invalid login/i.test(m)
+          ? "البريد أو كلمة المرور غير صحيحة."
+          : /not confirmed/i.test(m)
+            ? "أكّد بريدك الإلكتروني أولاً من الرابط اللي وصلك."
+            : /registered|exists/i.test(m)
+              ? "هذا البريد مسجّل من قبل، سجّل دخولك."
+              : "صار خطأ، جرّب مرة ثانية.",
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const forgot = async () => {
+    if (!email.trim()) return setMsg({ ok: false, text: "اكتب بريدك أولاً عشان نرسل لك رابط الاستعادة." });
+    await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/login` });
+    setMsg({ ok: true, text: "إذا البريد مسجّل، بيوصلك رابط لاستعادة كلمة المرور." });
+  };
 
   return (
     <main
@@ -37,7 +90,7 @@ function Login() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            navigate({ to: "/home" });
+            handleSubmit();
           }}
           className="mt-8 space-y-4 rounded-3xl glass p-6"
         >
@@ -72,13 +125,20 @@ function Login() {
 
           <button
             type="submit"
-            className="mt-2 w-full rounded-full bg-primary py-3.5 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/30 transition active:scale-[0.98]"
+            disabled={busy}
+            className="mt-2 w-full rounded-full bg-primary py-3.5 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/30 transition active:scale-[0.98] disabled:opacity-60"
           >
-            تسجيل الدخول
+            {busy ? "لحظة..." : mode === "signup" ? "إنشاء الحساب" : "تسجيل الدخول"}
           </button>
 
+          {msg && (
+            <p role="alert" className={`text-center text-xs font-semibold ${msg.ok ? "text-primary" : "text-destructive"}`}>
+              {msg.text}
+            </p>
+          )}
+
           <div className="flex items-center justify-between text-[12px]">
-            <button type="button" className="font-semibold text-[#E84797]">
+            <button type="button" onClick={forgot} className="font-semibold text-[#E84797]">
               نسيت كلمة المرور؟
             </button>
             <button
@@ -92,10 +152,14 @@ function Login() {
         </form>
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
-          ليس لديك حساب؟{" "}
-          <Link to="/home" className="font-bold text-primary">
-            إنشاء حساب جديد
-          </Link>
+          {mode === "signin" ? "ليس لديك حساب؟" : "عندك حساب؟"}{" "}
+          <button
+            type="button"
+            onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setMsg(null); }}
+            className="font-bold text-primary"
+          >
+            {mode === "signin" ? "إنشاء حساب جديد" : "تسجيل الدخول"}
+          </button>
         </p>
       </div>
     </main>

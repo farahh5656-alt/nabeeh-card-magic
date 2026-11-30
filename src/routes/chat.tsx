@@ -1,3 +1,4 @@
+import { supabase } from "@/integrations/supabase/client";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import nabeeh from "@/assets/nabeeh.png";
@@ -46,7 +47,12 @@ function Chat() {
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: await (async () => {
+          const { data } = await supabase.auth.getSession();
+          const h: Record<string, string> = { "content-type": "application/json" };
+          if (data.session) h["authorization"] = `Bearer ${data.session.access_token}`;
+          return h;
+        })(),
         body: JSON.stringify({
           messages: next.slice(seed.length).map((m) => ({ role: m.role === "bot" ? "assistant" : "user", content: m.text })),
         }),
