@@ -23,6 +23,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           currency?: string
@@ -36,6 +37,37 @@ export type Database = {
           currency?: string
           current_balance?: number | null
           onboarding_completed?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      savings_decisions: {
+        Row: {
+          amount: number
+          created_at: string
+          decided_on: string
+          description: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          decided_on?: string
+          description: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          decided_on?: string
+          description?: string
+          id?: string
           updated_at?: string
           user_id?: string
         }

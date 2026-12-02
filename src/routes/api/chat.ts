@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { streamResponse, GatewayError } from "@lovable.dev/ai-gateway";
-import { USER_PROFILE } from "@/lib/budget";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -12,15 +11,14 @@ const SYSTEM = `أنت "نَبيه"، المساعد الذكي في تطبيق 
 - تذكّر سياق المحادثة وافهم الأسئلة اللاحقة مثل "ليش؟" و"كيف؟" و"عطني مثال".
 - لا تبدأ كل رد بتحية أو بعبارة مثل "خلني أراجع مصاريفك"، ولا تكرر نفسك.
 - للمعلومات الحالية (أخبار، أسعار، أحداث) استخدم البحث في الويب، وإذا ما قدرت تتأكد قل ذلك بوضوح.
-- استخدم بيانات المستخدم المالية أدناه فقط عند الأسئلة المالية الشخصية. لا تخترع أبداً أرصدة أو عمليات أو أسعار غير موجودة؛ إذا المعلومة غير متوفرة قل إنها غير متوفرة. اشرح منطق توصياتك بالأرقام.
+- استخدم بيانات المستخدم المالية الحقيقية أدناه فقط عند الأسئلة المالية الشخصية، واحسب منها بدقة. لا تخترع أبداً أرصدة أو دخل أو مصاريف أو أهداف غير موجودة؛ إذا المعلومة غير مسجّلة في نماء قل ذلك بوضوح واطلب من المستخدم يزودك بها.
+- فرّق بوضوح بين: الرصيد اللي أدخله المستخدم بنفسه، والمبالغ اللي سجّلها كقرارات ادخارية. الدخل الشهري والمصاريف والميزانية والأهداف غير مسجّلة حالياً في التطبيق، فاسأل عنها إذا احتجتها ولا تفترض أرقام.
 - استخدم Markdown بسيط (نقاط، خط عريض) عند الحاجة.
-
-بيانات المستخدم المالية (بالريال السعودي، هذا كل المتوفر):
-${JSON.stringify(USER_PROFILE)}`;
+`;
 
 async function readBalance(request: Request): Promise<string> {
   const auth = request.headers.get("authorization");
-  if (!auth?.startsWith("Bearer ")) return "رصيد المستخدم الحالي في البنك: غير متوفر (المستخدم غير مسجّل دخول).";
+  if (!auth?.startsWith("Bearer ")) return "بيانات المستخدم: غير متوفرة (المستخدم غير مسجّل دخول). اطلب منه يسجّل دخوله عشان تقدر تشوف بياناته.";
   try {
     const { createClient } = await import("@supabase/supabase-js");
     const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
@@ -28,14 +26,26 @@ async function readBalance(request: Request): Promise<string> {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { headers: { Authorization: auth, apikey: key } },
     });
-    const token = auth.slice(7);
-    const { data: u } = await sb.auth.getUser(token);
-    if (!u.user) return "رصيد المستخدم الحالي في البنك: غير متوفر.";
-    const { data } = await sb.from("financial_profiles").select("current_balance").eq("user_id", u.user.id).maybeSingle();
-    if (data?.current_balance == null) return "رصيد المستخدم الحالي في البنك: لم يُدخله المستخدم بعد (غير متوفر، لا تفترض قيمة).";
-    return `رصيد المستخدم الحالي في البنك كما أدخله بنفسه: ${Number(data.current_balance)} ريال سعودي. استخدمه في الحسابات ولا تعدّله.`;
+    const { data: u } = await sb.auth.getUser(auth.slice(7));
+    if (!u.user) return "بيانات المستخدم: غير متوفرة.";
+    const [{ data: prof }, { data: dec }] = await Promise.all([
+      sb.from("financial_profiles").select("current_balance, updated_at").eq("user_id", u.user.id).maybeSingle(),
+      sb.from("savings_decisions").select("description, amount, decided_on").eq("user_id", u.user.id).order("decided_on", { ascending: false }).limit(200),
+    ]);
+    const lines = [`تاريخ اليوم: ${new Date().toISOString().slice(0, 10)}`, "بيانات المستخدم الحقيقية من نماء (بالريال السعودي):"];
+    lines.push(prof?.current_balance == null
+      ? "- الرصيد البنكي: لم يُدخله المستخدم بعد (غير متوفر)."
+      : `- الرصيد البنكي (أدخله المستخدم يدوياً، آخر تحديث ${String(prof.updated_at).slice(0, 10)}): ${Number(prof.current_balance)}`);
+    const list = dec ?? [];
+    const total = list.reduce((a, d) => a + Number(d.amount), 0);
+    const month = new Date().toISOString().slice(0, 7);
+    const monthTotal = list.filter((d) => String(d.decided_on).startsWith(month)).reduce((a, d) => a + Number(d.amount), 0);
+    lines.push(`- قرارات ادخارية مسجّلة: ${list.length}، مجموعها ${total}، منها هذا الشهر ${monthTotal}.`);
+    for (const d of list.slice(0, 50)) lines.push(`  • ${d.decided_on}: ${String(d.description).slice(0, 200)} (+${Number(d.amount)})`);
+    lines.push("- الدخل الشهري، المصاريف، الميزانية، أهداف الادخار: غير مسجّلة في التطبيق.");
+    return lines.join("\n");
   } catch {
-    return "رصيد المستخدم الحالي في البنك: غير متوفر.";
+    return "بيانات المستخدم: غير متوفرة حالياً.";
   }
 }
 
