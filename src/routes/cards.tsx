@@ -6,7 +6,6 @@ import { PremiumBankCard } from "@/components/PremiumBankCard";
 import { CardLevelsStrip } from "@/components/CardLevelsStrip";
 import {
   LEVELS,
-  points,
 } from "@/lib/levels";
 import { Link } from "@tanstack/react-router";
 
