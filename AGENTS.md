@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Card level, streak and points are computed only by the `record_activity()` DB function (a trigger blocks client writes); levels never go down. Why: progress must be tamper-proof and never reset or skip.
+- Profile data in the UI comes from the shared `useMyProfile` query; invalidate its key after any profile write. Why: keeps name/balance in sync on every card.
