@@ -5,12 +5,7 @@ import nabeeh from "@/assets/nabeeh.png";
 import { CardLevelsStrip } from "@/components/CardLevelsStrip";
 import { PremiumBankCard } from "@/components/PremiumBankCard";
 import { BottomNav } from "@/components/BottomNav";
-import {
-  currentUserPoints,
-  getCurrentLevel,
-  getNextLevel,
-  getProgress,
-} from "@/lib/levels";
+import { useMyProfile } from "@/hooks/use-my-profile";
 
 export const Route = createFileRoute("/home")({
   component: Home,
@@ -24,9 +19,7 @@ export const Route = createFileRoute("/home")({
 
 function Home() {
   const navigate = useNavigate();
-  const current = getCurrentLevel();
-  const next = getNextLevel();
-  const progress = getProgress();
+  const { profile, points, current, next, progress } = useMyProfile();
   const [showRecent, setShowRecent] = useState(false);
 
   return (
@@ -38,7 +31,7 @@ function Home() {
           aria-label="حسابي"
           className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30"
         >
-          <span className="text-sm font-bold">ف</span>
+          <span className="text-sm font-bold">{profile?.firstName?.[0] ?? "؟"}</span>
         </Link>
 
         <img src={logo} alt="نماء" className="h-10 w-auto object-contain" />
@@ -63,13 +56,13 @@ function Home() {
       <div className="mt-4 flex justify-center">
         <div className="flex items-center gap-2 rounded-full glass px-4 py-2">
           <span className="text-lg">🔥</span>
-          <span className="text-sm font-bold text-primary">18 يومًا متتالية</span>
+          <span className="text-sm font-bold text-primary">{profile?.streak ?? 0} يومًا متتالية</span>
         </div>
       </div>
 
       {/* Main card */}
       <section className="mt-5 px-5">
-        <PremiumBankCard level={current} unlocked isCurrent />
+        <PremiumBankCard level={current} unlocked isCurrent holderName={profile?.fullName} balance={profile?.balance} />
       </section>
 
       {/* Progress to next level */}
@@ -81,7 +74,7 @@ function Home() {
           >
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-[#E84797]">
-                {next.minPoints - currentUserPoints} نقطة للترقية
+                {next.minPoints - points} نقطة للترقية
               </span>
               <span className="font-bold text-primary">التالي: {next.arabic}</span>
             </div>

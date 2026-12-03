@@ -1,14 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppHeader } from "@/components/NamaaLogo";
 import { BottomNav } from "@/components/BottomNav";
+import { useMyProfile } from "@/hooks/use-my-profile";
 import { PremiumBankCard } from "@/components/PremiumBankCard";
 import { CardLevelsStrip } from "@/components/CardLevelsStrip";
 import {
   LEVELS,
-  currentUserPoints,
-  getCurrentLevel,
-  getNextLevel,
-  getProgress,
+  points,
 } from "@/lib/levels";
 import { Link } from "@tanstack/react-router";
 
@@ -23,9 +21,7 @@ export const Route = createFileRoute("/cards")({
 });
 
 function CardsPage() {
-  const current = getCurrentLevel();
-  const next = getNextLevel();
-  const progress = getProgress();
+  const { profile, points, current, next, progress } = useMyProfile();
   const currentIndex = LEVELS.findIndex((l) => l.id === current.id);
 
   return (
@@ -33,14 +29,14 @@ function CardsPage() {
       <AppHeader title="البطاقات" back="/home" />
 
       <section className="px-5">
-        <PremiumBankCard level={current} unlocked isCurrent />
+        <PremiumBankCard level={current} unlocked isCurrent holderName={profile?.fullName} balance={profile?.balance} />
       </section>
 
       <section className="mt-5 px-5">
         <div className="rounded-3xl glass p-5">
           <div className="flex items-center justify-between">
             <span className="rounded-full bg-[#E7A0CC]/30 px-2.5 py-1 text-[10px] font-bold text-[#E84797]">
-              {currentUserPoints} نقطة
+              {points} نقطة
             </span>
             <div className="text-right">
               <p className="text-[11px] text-muted-foreground">مستواك الحالي</p>
@@ -57,7 +53,7 @@ function CardsPage() {
           </div>
           {next && (
             <p className="mt-2 text-right text-[11px] text-muted-foreground">
-              تبقّى <span className="font-bold text-[#E84797]">{next.minPoints - currentUserPoints}</span> نقطة للترقية إلى {next.arabic}
+              تبقّى <span className="font-bold text-[#E84797]">{next.minPoints - points}</span> نقطة للترقية إلى {next.arabic}
             </p>
           )}
         </div>
@@ -84,7 +80,7 @@ function CardsPage() {
               className="block animate-fade-in"
               style={{ animationDelay: `${i * 50}ms` }}
             >
-              <PremiumBankCard level={lvl} unlocked={unlocked} isCurrent={isCurrent} size="sm" />
+              <PremiumBankCard level={lvl} unlocked={unlocked} isCurrent={isCurrent} size="sm" holderName={profile?.fullName} balance={profile?.balance} />
             </Link>
           );
         })}

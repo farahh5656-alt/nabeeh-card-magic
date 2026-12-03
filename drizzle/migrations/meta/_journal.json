@@ -15,6 +15,13 @@
       "when": 1796242658226,
       "tag": "0001_create_savings_decisions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796316305625,
+      "tag": "0002_profile_name_and_progress",
+      "breakpoints": true
     }
   ]
 }

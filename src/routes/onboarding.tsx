@@ -1,7 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { NameField } from "@/components/NameField";
 import nabeeh from "@/assets/nabeeh.png";
-import { formatBalanceInput, getMyProfile, parseBalance, saveMyProfile } from "@/lib/financial-profile";
+import { useQueryClient } from "@tanstack/react-query";
+import { formatBalanceInput, getMyProfile, parseBalance, saveMyProfile, saveMyName, PROFILE_KEY } from "@/lib/financial-profile";
 
 export const Route = createFileRoute("/onboarding")({
   ssr: false,
@@ -24,11 +26,16 @@ function Onboarding() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [ready, setReady] = useState(false);
+  const queryClient = useQueryClient();
+  const [step, setStep] = useState<"name" | "balance">("balance");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
 
   useEffect(() => {
     getMyProfile().then((r) => {
       if (!r) return navigate({ to: "/login", replace: true });
       if (r.profile?.current_balance != null) setValue(formatBalanceInput(String(r.profile.current_balance)));
+      if (!r.profile?.first_name || !r.profile?.last_name) setStep("name");
       setReady(true);
     });
   }, [navigate]);
@@ -44,9 +51,25 @@ function Onboarding() {
     setSaving(true);
     try {
       await saveMyProfile(balance);
+      await queryClient.invalidateQueries({ queryKey: PROFILE_KEY });
       navigate({ to: "/home", replace: true });
     } catch {
       setError("ما قدرنا نحفظ بياناتك، جرّب مرة ثانية.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const submitName = async () => {
+    setError("");
+    if (!firstName.trim() || !lastName.trim()) return setError("فضلاً أدخل الاسم الأول واسم العائلة.");
+    setSaving(true);
+    try {
+      await saveMyName(firstName.slice(0, 50), lastName.slice(0, 50));
+      await queryClient.invalidateQueries({ queryKey: PROFILE_KEY });
+      setStep("balance");
+    } catch {
+      setError("ما قدرنا نحفظ اسمك، جرّب مرة ثانية.");
     } finally {
       setSaving(false);
     }
@@ -65,6 +88,20 @@ function Onboarding() {
           <span className="absolute -right-1 bottom-6 text-xl animate-pulse">💰</span>
         </div>
 
+        {step === "name" ? (
+          <>
+            <h1 className="mt-5 text-center text-2xl font-bold text-primary">وش نناديك؟ 👋</h1>
+            <p className="mt-2 text-center text-sm text-muted-foreground">أدخل اسمك عشان يظهر على بطاقتك.</p>
+            <form onSubmit={(e) => { e.preventDefault(); submitName(); }} className="mt-7 space-y-4 rounded-3xl glass p-6">
+              <NameField label="الاسم الأول" value={firstName} onChange={(v) => { setFirstName(v); setError(""); }} />
+              <NameField label="اسم العائلة" value={lastName} onChange={(v) => { setLastName(v); setError(""); }} />
+              {error && <p role="alert" className="text-right text-xs font-semibold text-destructive">{error}</p>}
+              <button type="submit" disabled={saving} className="w-full rounded-full bg-primary py-3.5 text-sm font-bold text-primary-foreground shadow-lg shadow-primary/30 transition active:scale-[0.98] disabled:opacity-60">
+                {saving ? "جارٍ الحفظ..." : "التالي"}
+              </button>
+            </form>
+          </>
+        ) : (<>
         <h1 className="mt-5 text-center text-2xl font-bold text-primary">خلّنا نتعرف على وضعك المالي 💰</h1>
         <p className="mt-2 text-center text-sm text-muted-foreground">
           أدخل بياناتك عشان نساعدك تخطط لأموالك وتحقق أهدافك.
@@ -114,7 +151,9 @@ function Onboarding() {
             يمكنك تخطي هذه الخطوة
           </button>
         </form>
+        </>)}
       </div>
     </main>
   );
 }
+

@@ -110,3 +110,7 @@ export function getProgress(points: number = currentUserPoints): number {
   if (!next) return 100;
   return Math.round(((points - current.minPoints) / (next.minPoints - current.minPoints)) * 100);
 }
+
+export function getLevelById(id: string | undefined): Level {
+  return LEVELS.find((l) => l.id === id) ?? LEVELS[0]!;
+}

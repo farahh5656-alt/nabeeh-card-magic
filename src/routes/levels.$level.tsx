@@ -1,7 +1,8 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { AppHeader } from "@/components/NamaaLogo";
+import { useMyProfile } from "@/hooks/use-my-profile";
 import { PremiumBankCard } from "@/components/PremiumBankCard";
-import { LEVELS, getCurrentLevel, type Level } from "@/lib/levels";
+import { LEVELS, type Level } from "@/lib/levels";
 
 export const Route = createFileRoute("/levels/$level")({
   component: LevelDetail,
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/levels/$level")({
 
 function LevelDetail() {
   const { level } = Route.useLoaderData() as { level: Level };
-  const current = getCurrentLevel();
+  const { profile, current } = useMyProfile();
   const currentIndex = LEVELS.findIndex((l) => l.id === current.id);
   const idx = LEVELS.findIndex((l) => l.id === level.id);
   const unlocked = idx <= currentIndex;
@@ -41,7 +42,7 @@ function LevelDetail() {
       <AppHeader title={`${level.arabic} · ${level.english}`} back="/levels" />
 
       <section className="px-5 animate-fade-in">
-        <PremiumBankCard level={level} unlocked={unlocked} isCurrent={idx === currentIndex} size="lg" />
+        <PremiumBankCard level={level} unlocked={unlocked} isCurrent={idx === currentIndex} size="lg" holderName={profile?.fullName} balance={profile?.balance} />
         <p className="mt-4 text-center text-sm text-muted-foreground">
           {level.emoji ? `${level.emoji} ` : ""}
           {level.tagline}

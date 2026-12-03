@@ -24,7 +24,7 @@ function Login() {
 
   const goNext = async () => {
     const r = await getMyProfile();
-    navigate({ to: r && !r.profile?.onboarding_completed ? "/onboarding" : "/home", replace: true });
+    navigate({ to: r && (!r.profile?.onboarding_completed || !r.profile?.first_name || !r.profile?.last_name) ? "/onboarding" : "/home", replace: true });
   };
 
   const handleSubmit = async () => {

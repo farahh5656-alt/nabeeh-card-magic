@@ -19,7 +19,14 @@ export type Database = {
           created_at: string
           currency: string
           current_balance: number | null
+          current_streak: number
+          first_name: string | null
+          last_active_date: string | null
+          last_name: string | null
+          level_id: string
+          longest_streak: number
           onboarding_completed: boolean
+          points: number
           updated_at: string
           user_id: string
         }
@@ -28,7 +35,14 @@ export type Database = {
           created_at?: string
           currency?: string
           current_balance?: number | null
+          current_streak?: number
+          first_name?: string | null
+          last_active_date?: string | null
+          last_name?: string | null
+          level_id?: string
+          longest_streak?: number
           onboarding_completed?: boolean
+          points?: number
           updated_at?: string
           user_id: string
         }
@@ -36,7 +50,14 @@ export type Database = {
           created_at?: string
           currency?: string
           current_balance?: number | null
+          current_streak?: number
+          first_name?: string | null
+          last_active_date?: string | null
+          last_name?: string | null
+          level_id?: string
+          longest_streak?: number
           onboarding_completed?: boolean
+          points?: number
           updated_at?: string
           user_id?: string
         }
@@ -78,7 +99,30 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      record_activity: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          currency: string
+          current_balance: number | null
+          current_streak: number
+          first_name: string | null
+          last_active_date: string | null
+          last_name: string | null
+          level_id: string
+          longest_streak: number
+          onboarding_completed: boolean
+          points: number
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "financial_profiles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
     }
     Enums: {
       [_ in never]: never

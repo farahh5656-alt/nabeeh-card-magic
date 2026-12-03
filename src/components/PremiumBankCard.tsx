@@ -7,6 +7,8 @@ interface Props {
   isCurrent?: boolean;
   size?: "sm" | "lg";
   className?: string;
+  holderName?: string;
+  balance?: number | null;
 }
 
 export function PremiumBankCard({
@@ -15,6 +17,8 @@ export function PremiumBankCard({
   isCurrent,
   size = "lg",
   className = "",
+  holderName,
+  balance,
 }: Props) {
   const [showTip, setShowTip] = useState(false);
   const isRoyal = level.id === "royal";
@@ -97,8 +101,8 @@ export function PremiumBankCard({
             </div>
             <div className="text-left">
               <p className="text-[10px] opacity-70">الرصيد المتاح</p>
-              <p className="text-xl font-bold tracking-tight">SAR 12,480.50</p>
-              <p className="mt-2 text-xs font-semibold">فرح فهد</p>
+              <p className="text-xl font-bold tracking-tight">{balance == null ? "—" : `SAR ${balance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</p>
+              <p className="mt-2 text-xs font-semibold">{holderName || "—"}</p>
             </div>
           </div>
         </div>

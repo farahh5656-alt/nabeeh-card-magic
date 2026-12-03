@@ -26,7 +26,7 @@ export async function getMyProfile() {
   if (!u.user) return null;
   const { data } = await supabase
     .from("financial_profiles")
-    .select("current_balance, currency, onboarding_completed")
+    .select("current_balance, currency, onboarding_completed, first_name, last_name")
     .eq("user_id", u.user.id)
     .maybeSingle();
   return { userId: u.user.id, profile: data };
@@ -43,5 +43,49 @@ export async function saveMyProfile(balance: number | null) {
   };
   if (balance !== null) row.current_balance = balance;
   const { error } = await supabase.from("financial_profiles").upsert(row, { onConflict: "user_id" });
+  if (error) throw error;
+}
+
+export const PROFILE_KEY = ["my-profile"] as const;
+
+export type MyProfile = {
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  balance: number | null;
+  points: number;
+  levelId: string;
+  streak: number;
+  onboardingCompleted: boolean;
+};
+
+/** Records today's activity (streak/level are computed in the database) and returns the latest profile. */
+export async function fetchMyProfile(): Promise<MyProfile | null> {
+  const { data: s } = await supabase.auth.getSession();
+  if (!s.session) return null;
+  const { data, error } = await supabase.rpc("record_activity");
+  if (error) throw error;
+  const p = data as unknown as {
+    first_name: string | null; last_name: string | null; current_balance: number | null;
+    points: number; level_id: string; current_streak: number; onboarding_completed: boolean;
+  };
+  const firstName = p.first_name ?? "";
+  const lastName = p.last_name ?? "";
+  return {
+    firstName, lastName,
+    fullName: `${firstName} ${lastName}`.trim(),
+    balance: p.current_balance == null ? null : Number(p.current_balance),
+    points: p.points, levelId: p.level_id, streak: p.current_streak,
+    onboardingCompleted: p.onboarding_completed,
+  };
+}
+
+export async function saveMyName(firstName: string, lastName: string) {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) throw new Error("not signed in");
+  const { error } = await supabase.from("financial_profiles").upsert(
+    { user_id: u.user.id, first_name: firstName.trim(), last_name: lastName.trim(), updated_at: new Date().toISOString() },
+    { onConflict: "user_id" },
+  );
   if (error) throw error;
 }

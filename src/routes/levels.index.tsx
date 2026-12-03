@@ -1,12 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppHeader } from "@/components/NamaaLogo";
+import { useMyProfile } from "@/hooks/use-my-profile";
 import { PremiumBankCard } from "@/components/PremiumBankCard";
 import {
   LEVELS,
-  currentUserPoints,
-  getCurrentLevel,
-  getNextLevel,
-  getProgress,
 } from "@/lib/levels";
 import { Link } from "@tanstack/react-router";
 
@@ -21,9 +18,7 @@ export const Route = createFileRoute("/levels/")({
 });
 
 function LevelsIndex() {
-  const current = getCurrentLevel();
-  const next = getNextLevel();
-  const progress = getProgress();
+  const { profile, points, current, next, progress } = useMyProfile();
   const currentIndex = LEVELS.findIndex((l) => l.id === current.id);
 
   return (
@@ -35,7 +30,7 @@ function LevelsIndex() {
         <div className="rounded-3xl glass p-5">
           <div className="flex items-center justify-between">
             <span className="rounded-full bg-[#E7A0CC]/30 px-2.5 py-1 text-[10px] font-bold text-[#E84797]">
-              {currentUserPoints} نقطة
+              {points} نقطة
             </span>
             <div className="text-right">
               <p className="text-[11px] text-muted-foreground">مستواك الحالي</p>
@@ -56,7 +51,7 @@ function LevelsIndex() {
           </div>
           {next ? (
             <p className="mt-2 text-right text-[11px] text-muted-foreground">
-              تبقّى <span className="font-bold text-[#E84797]">{next.minPoints - currentUserPoints}</span>{" "}
+              تبقّى <span className="font-bold text-[#E84797]">{next.minPoints - points}</span>{" "}
               نقطة للترقية إلى {next.arabic}
             </p>
           ) : (
@@ -102,7 +97,7 @@ function LevelsIndex() {
                 </div>
               </div>
 
-              <PremiumBankCard level={lvl} unlocked={unlocked} isCurrent={isCurrent} />
+              <PremiumBankCard level={lvl} unlocked={unlocked} isCurrent={isCurrent} holderName={profile?.fullName} balance={profile?.balance} />
 
               <p className="mt-3 text-right text-xs text-muted-foreground">{lvl.tagline}</p>
             </Link>
