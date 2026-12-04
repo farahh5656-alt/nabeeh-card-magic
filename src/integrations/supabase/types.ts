@@ -69,6 +69,7 @@ export type Database = {
           created_at: string
           decided_on: string
           description: string
+          goal_id: string | null
           id: string
           updated_at: string
           user_id: string
@@ -79,6 +80,7 @@ export type Database = {
           created_at?: string
           decided_on?: string
           description: string
+          goal_id?: string | null
           id?: string
           updated_at?: string
           user_id?: string
@@ -88,7 +90,47 @@ export type Database = {
           created_at?: string
           decided_on?: string
           description?: string
+          goal_id?: string | null
           id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "savings_decisions_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "savings_goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      savings_goals: {
+        Row: {
+          created_at: string
+          emoji: string
+          id: string
+          target: number
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          emoji?: string
+          id?: string
+          target: number
+          title: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          id?: string
+          target?: number
+          title?: string
           updated_at?: string
           user_id?: string
         }

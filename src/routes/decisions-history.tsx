@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { GOALS_KEY, listGoalsWithProgress } from "@/lib/goals";
 import { AppHeader } from "@/components/NamaaLogo";
 import { BottomNav } from "@/components/BottomNav";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,6 +37,10 @@ function DecisionsHistory() {
   const [date, setDate] = useState(today());
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [goalId, setGoalId] = useState("");
+  const queryClient = useQueryClient();
+  const { data: goals = [] } = useQuery({ queryKey: GOALS_KEY, queryFn: listGoalsWithProgress });
+  const syncGoals = () => queryClient.invalidateQueries({ queryKey: GOALS_KEY });
 
   const load = () => listDecisions().then(setItems).catch(() => setError("ما قدرنا نجيب قراراتك، جرّب مرة ثانية."));
 
@@ -45,9 +51,9 @@ function DecisionsHistory() {
     });
   }, []);
 
-  const startAdd = () => { setEditId(null); setDesc(""); setAmount(""); setDate(today()); setError(""); setOpen(true); };
+  const startAdd = () => { setEditId(null); setDesc(""); setAmount(""); setDate(today()); setGoalId(""); setError(""); setOpen(true); };
   const startEdit = (d: Decision) => {
-    setEditId(d.id); setDesc(d.description); setAmount(formatBalanceInput(String(d.amount))); setDate(d.decided_on); setError(""); setOpen(true);
+    setEditId(d.id); setDesc(d.description); setAmount(formatBalanceInput(String(d.amount))); setDate(d.decided_on); setGoalId(d.goal_id ?? ""); setError(""); setOpen(true);
   };
 
   const save = async () => {
@@ -57,10 +63,10 @@ function DecisionsHistory() {
     if (n === null || n <= 0) return setError("أدخل مبلغ صحيح أكبر من صفر.");
     setSaving(true);
     try {
-      if (editId) await updateDecision(editId, text.slice(0, 500), n, date || today());
-      else await addDecision(text.slice(0, 500), n, date || today());
+      if (editId) await updateDecision(editId, text.slice(0, 500), n, date || today(), goalId || null);
+      else await addDecision(text.slice(0, 500), n, date || today(), goalId || null);
       setOpen(false);
-      await load();
+      await Promise.all([load(), syncGoals()]);
     } catch {
       setError("ما قدرنا نحفظ، جرّب مرة ثانية.");
     } finally {
@@ -70,7 +76,7 @@ function DecisionsHistory() {
 
   const remove = async (id: string) => {
     if (!confirm("متأكد تبي تحذف هذا القرار؟")) return;
-    try { await deleteDecision(id); setItems((l) => l.filter((x) => x.id !== id)); } catch { setError("ما قدرنا نحذف، جرّب مرة ثانية."); }
+    try { await deleteDecision(id); setItems((l) => l.filter((x) => x.id !== id)); syncGoals(); } catch { setError("ما قدرنا نحذف، جرّب مرة ثانية."); }
   };
 
   const total = sumDecisions(items);
@@ -126,6 +132,9 @@ function DecisionsHistory() {
                   <div className="flex items-center gap-3">
                     <div className="text-right">
                       <p className="whitespace-pre-wrap break-words text-sm font-bold text-primary">{t.description}</p>
+                      {t.goal_id && goals.find((g) => g.id === t.goal_id) && (
+                        <p className="mt-1 text-[11px] text-[#4E7CB2]">🎯 {goals.find((g) => g.id === t.goal_id)!.title}</p>
+                      )}
                       <div className="mt-2 flex justify-end gap-3 text-[11px] font-semibold">
                         <button onClick={() => startEdit(t)} className="text-[#4E7CB2]">✏️ تعديل</button>
                         <button onClick={() => remove(t.id)} className="text-destructive">🗑️ حذف</button>
