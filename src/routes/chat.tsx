@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import nabeeh from "@/assets/nabeeh.png";
 import ReactMarkdown from "react-markdown";
+import { useMyProfile } from "@/hooks/use-my-profile";
 
 export const Route = createFileRoute("/chat")({
   component: Chat,
@@ -26,7 +27,15 @@ const seed: Msg[] = [
 
 function Chat() {
   const navigate = useNavigate();
+  const { profile } = useMyProfile();
   const [messages, setMessages] = useState<Msg[]>(seed);
+  const firstName = profile?.firstName ?? "";
+  useEffect(() => {
+    setMessages((m) => {
+      const greet = firstName ? `حيّاك الله يا ${firstName}! أنا نَبيه، مساعدك المالي.` : seed[0]!.text;
+      return m[0]?.text === greet ? m : [{ role: "bot", text: greet }, ...m.slice(1)];
+    });
+  }, [firstName]);
   const [input, setInput] = useState("");
   const scrollerRef = useRef<HTMLDivElement>(null);
 

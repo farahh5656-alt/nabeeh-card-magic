@@ -29,10 +29,12 @@ async function readBalance(request: Request): Promise<string> {
     const { data: u } = await sb.auth.getUser(auth.slice(7));
     if (!u.user) return "بيانات المستخدم: غير متوفرة.";
     const [{ data: prof }, { data: dec }] = await Promise.all([
-      sb.from("financial_profiles").select("current_balance, updated_at").eq("user_id", u.user.id).maybeSingle(),
+      sb.from("financial_profiles").select("current_balance, updated_at, first_name, last_name").eq("user_id", u.user.id).maybeSingle(),
       sb.from("savings_decisions").select("description, amount, decided_on").eq("user_id", u.user.id).order("decided_on", { ascending: false }).limit(200),
     ]);
     const lines = [`تاريخ اليوم: ${new Date().toISOString().slice(0, 10)}`, "بيانات المستخدم الحقيقية من نماء (بالريال السعودي):"];
+    const name = `${prof?.first_name ?? ""} ${prof?.last_name ?? ""}`.trim();
+    lines.push(name ? `- اسم المستخدم الحالي (آخر اسم محفوظ في حسابه، استخدمه دائماً وتجاهل أي اسم قديم في المحادثة): ${name}` : "- اسم المستخدم: غير مسجّل.");
     lines.push(prof?.current_balance == null
       ? "- الرصيد البنكي: لم يُدخله المستخدم بعد (غير متوفر)."
       : `- الرصيد البنكي (أدخله المستخدم يدوياً، آخر تحديث ${String(prof.updated_at).slice(0, 10)}): ${Number(prof.current_balance)}`);

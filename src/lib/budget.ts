@@ -1,6 +1,5 @@
 // User financial profile used by the Smart Scanner analysis (mirrors goals screen data).
 export const USER_PROFILE = {
-  name: "فرح فهد",
   monthlyIncome: 12000,
   monthlyBudget: 8000,
   spentThisMonth: 5400,
