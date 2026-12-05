@@ -52,6 +52,10 @@ function Home() {
         </button>
       </header>
 
+      {profile?.firstName && (
+        <p className="mt-4 text-center text-base font-bold text-primary">أهلاً يا {profile.firstName} 👋</p>
+      )}
+
       {/* Streak pill */}
       <div className="mt-4 flex justify-center">
         <div className="flex items-center gap-2 rounded-full glass px-4 py-2">

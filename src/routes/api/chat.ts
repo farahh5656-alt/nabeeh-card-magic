@@ -12,7 +12,7 @@ const SYSTEM = `أنت "نَبيه"، المساعد الذكي في تطبيق 
 - لا تبدأ كل رد بتحية أو بعبارة مثل "خلني أراجع مصاريفك"، ولا تكرر نفسك.
 - للمعلومات الحالية (أخبار، أسعار، أحداث) استخدم البحث في الويب، وإذا ما قدرت تتأكد قل ذلك بوضوح.
 - استخدم بيانات المستخدم المالية الحقيقية أدناه فقط عند الأسئلة المالية الشخصية، واحسب منها بدقة. لا تخترع أبداً أرصدة أو دخل أو مصاريف أو أهداف غير موجودة؛ إذا المعلومة غير مسجّلة في نماء قل ذلك بوضوح واطلب من المستخدم يزودك بها.
-- فرّق بوضوح بين: الرصيد اللي أدخله المستخدم بنفسه، والمبالغ اللي سجّلها كقرارات ادخارية. الدخل الشهري والمصاريف والميزانية والأهداف غير مسجّلة حالياً في التطبيق، فاسأل عنها إذا احتجتها ولا تفترض أرقام.
+- فرّق بوضوح بين: الرصيد اللي أدخله المستخدم بنفسه، والمبالغ اللي سجّلها كقرارات ادخارية. الدخل الشهري والمصاريف والميزانية غير مسجّلة حالياً في التطبيق (أهداف الادخار مسجّلة أدناه إن وجدت)، فاسأل عنها إذا احتجتها ولا تفترض أرقام.
 - استخدم Markdown بسيط (نقاط، خط عريض) عند الحاجة.
 `;
 
@@ -28,13 +28,14 @@ async function readBalance(request: Request): Promise<string> {
     });
     const { data: u } = await sb.auth.getUser(auth.slice(7));
     if (!u.user) return "بيانات المستخدم: غير متوفرة.";
-    const [{ data: prof }, { data: dec }] = await Promise.all([
+    const [{ data: prof }, { data: dec }, { data: goals }] = await Promise.all([
       sb.from("financial_profiles").select("current_balance, updated_at, first_name, last_name").eq("user_id", u.user.id).maybeSingle(),
-      sb.from("savings_decisions").select("description, amount, decided_on").eq("user_id", u.user.id).order("decided_on", { ascending: false }).limit(200),
+      sb.from("savings_decisions").select("description, amount, decided_on, goal_id").eq("user_id", u.user.id).order("decided_on", { ascending: false }).limit(200),
+      sb.from("savings_goals").select("id, title, target").eq("user_id", u.user.id),
     ]);
     const lines = [`تاريخ اليوم: ${new Date().toISOString().slice(0, 10)}`, "بيانات المستخدم الحقيقية من نماء (بالريال السعودي):"];
     const name = `${prof?.first_name ?? ""} ${prof?.last_name ?? ""}`.trim();
-    lines.push(name ? `- اسم المستخدم الحالي (آخر اسم محفوظ في حسابه، استخدمه دائماً وتجاهل أي اسم قديم في المحادثة): ${name}` : "- اسم المستخدم: غير مسجّل.");
+    lines.push(name ? `- اسم المستخدم الحالي (آخر اسم محفوظ في حسابه، استخدمه دائماً وتجاهل أي اسم قديم في المحادثة): ${name}. ناده باسمه الأول: ${prof?.first_name ?? ""}` : "- اسم المستخدم: غير مسجّل.");
     lines.push(prof?.current_balance == null
       ? "- الرصيد البنكي: لم يُدخله المستخدم بعد (غير متوفر)."
       : `- الرصيد البنكي (أدخله المستخدم يدوياً، آخر تحديث ${String(prof.updated_at).slice(0, 10)}): ${Number(prof.current_balance)}`);
@@ -44,7 +45,14 @@ async function readBalance(request: Request): Promise<string> {
     const monthTotal = list.filter((d) => String(d.decided_on).startsWith(month)).reduce((a, d) => a + Number(d.amount), 0);
     lines.push(`- قرارات ادخارية مسجّلة: ${list.length}، مجموعها ${total}، منها هذا الشهر ${monthTotal}.`);
     for (const d of list.slice(0, 50)) lines.push(`  • ${d.decided_on}: ${String(d.description).slice(0, 200)} (+${Number(d.amount)})`);
-    lines.push("- الدخل الشهري، المصاريف، الميزانية، أهداف الادخار: غير مسجّلة في التطبيق.");
+    const gl = goals ?? [];
+    if (!gl.length) lines.push("- أهداف الادخار: لا يوجد أهداف مسجّلة.");
+    for (const g of gl) {
+      const saved = list.filter((d) => d.goal_id === g.id).reduce((a, d) => a + Number(d.amount), 0);
+      const t = Number(g.target);
+      lines.push(`- هدف "${String(g.title).slice(0, 100)}": المستهدف ${t}، المدّخر ${saved}، المتبقي ${Math.max(0, t - saved)}، الإنجاز ${Math.min(100, Math.round((saved / t) * 100))}%.`);
+    }
+    lines.push("- الدخل الشهري، المصاريف، الميزانية: غير مسجّلة في التطبيق.");
     return lines.join("\n");
   } catch {
     return "بيانات المستخدم: غير متوفرة حالياً.";

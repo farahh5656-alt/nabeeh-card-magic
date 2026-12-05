@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
 import { AppHeader } from "@/components/NamaaLogo";
 import { BottomNav } from "@/components/BottomNav";
 import { useState } from "react";
@@ -28,6 +29,7 @@ const MENU = [
 function AccountPage() {
   const { profile, current: level, points } = useMyProfile();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
   const [first, setFirst] = useState("");
   const [last, setLast] = useState("");
@@ -101,12 +103,13 @@ function AccountPage() {
       </section>
 
       <section className="mt-6 px-5">
-        <Link
-          to="/login"
+        <button
+          type="button"
+          onClick={async () => { await supabase.auth.signOut(); queryClient.clear(); navigate({ to: "/login", replace: true }); }}
           className="block w-full rounded-full border border-primary/20 bg-white/60 py-3 text-center text-sm font-bold text-primary"
         >
           تسجيل الخروج
-        </Link>
+        </button>
       </section>
 
       <BottomNav />

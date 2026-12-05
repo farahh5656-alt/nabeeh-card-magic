@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { generateResponse, GatewayError } from "@lovable.dev/ai-gateway";
-import { USER_PROFILE, type ScanResult } from "./budget";
+import { type ScanResult } from "./budget";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const schema = {
   type: "object",
@@ -20,19 +21,38 @@ const schema = {
 } as const;
 
 export const analyzeProduct = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d: { image: string; manualPrice?: number }) => {
     if (typeof d?.image !== "string" || !d.image.startsWith("data:image/")) throw new Error("صورة غير صالحة");
     if (d.image.length > 6_000_000) throw new Error("الصورة كبيرة جداً");
     return d;
   })
-  .handler(async ({ data }): Promise<{ ok: true; result: ScanResult } | { ok: false; error: string }> => {
+  .handler(async ({ data, context }): Promise<{ ok: true; result: ScanResult } | { ok: false; error: string }> => {
+    const sb = context.supabase;
+    const [{ data: prof }, { data: goals }, { data: decs }] = await Promise.all([
+      sb.from("financial_profiles").select("first_name, last_name, current_balance").eq("user_id", context.userId).maybeSingle(),
+      sb.from("savings_goals").select("id, title, target").eq("user_id", context.userId),
+      sb.from("savings_decisions").select("goal_id, amount").eq("user_id", context.userId),
+    ]);
+    const firstName = prof?.first_name?.trim() || "";
+    const userData = {
+      الاسم: firstName || "غير مسجّل",
+      الرصيد_البنكي: prof?.current_balance == null ? "غير مسجّل" : Number(prof.current_balance),
+      الأهداف: (goals ?? []).map((g) => {
+        const saved = (decs ?? []).filter((d) => d.goal_id === g.id).reduce((a, d) => a + Number(d.amount), 0);
+        return { الهدف: g.title, المستهدف: Number(g.target), المدّخر: saved };
+      }),
+      مجموع_القرارات_الادخارية: (decs ?? []).reduce((a, d) => a + Number(d.amount), 0),
+      ملاحظة: "الدخل الشهري والميزانية والمصاريف غير مسجّلة؛ لا تخترعها.",
+    };
     const prompt = `أنت "نَبيه"، مساعد مالي سعودي ودود تتكلم باللهجة السعودية.
 حلّل صورة المنتج: تعرّف على اسم المنتج بدقة. السعر بالريال السعودي:
 - إذا ظاهر على الملصق/البطاقة في الصورة استخدمه (priceSource=label).
 ${data.manualPrice ? `- المستخدم أدخل السعر يدوياً: ${data.manualPrice} ريال، استخدمه (priceSource=label).` : "- وإلا قدّر سعراً تقريبياً فقط إذا كنت واثقاً من المنتج في السوق السعودي (priceSource=estimate)، وإلا price=null و priceSource=none و verdict=unknown."}
 إذا لم تتعرف على منتج: identified=false.
-بيانات المستخدم: ${JSON.stringify(USER_PROFILE)}
-احسب المتبقي من الميزانية الشهرية وميزانية الكماليات، وقيّم: affordable (مناسب)، affects_goals (قد يؤخر أهداف الادخار)، over_budget (يتجاوز الميزانية).
+بيانات المستخدم الحقيقية: ${JSON.stringify(userData)}
+${firstName ? `خاطب المستخدم باسمه "${firstName}" (مثلاً: يا ${firstName}) ولا تستخدم أي اسم آخر.` : "لا تستخدم أي اسم للمستخدم."}
+قيّم بناءً على الرصيد والأهداف المتوفرة فقط (إذا البيانات ناقصة قل ذلك): affordable (مناسب)، affects_goals (قد يؤخر أهداف الادخار)، over_budget (يتجاوز الميزانية).
 اكتب budgetImpact و goalImpact و recommendation بجمل قصيرة بالعربية واللهجة السعودية مع أرقام واضحة.`;
     try {
       const res = await generateResponse({

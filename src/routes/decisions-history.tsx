@@ -187,6 +187,14 @@ function DecisionsHistory() {
               <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)}
                 className="w-full rounded-2xl bg-white/80 px-4 py-3 text-right text-sm text-primary focus:outline-none focus:ring-2 focus:ring-ring" />
             </label>
+            <label className="block">
+              <span className="mb-1.5 block text-right text-sm font-bold text-primary">الهدف الادخاري (اختياري)</span>
+              <select value={goalId} onChange={(e) => setGoalId(e.target.value)}
+                className="w-full rounded-2xl bg-white/80 px-4 py-3 text-right text-sm text-primary focus:outline-none focus:ring-2 focus:ring-ring">
+                <option value="">بدون هدف</option>
+                {goals.map((g) => <option key={g.id} value={g.id}>{g.emoji} {g.title}</option>)}
+              </select>
+            </label>
             {error && <p role="alert" className="text-right text-xs font-semibold text-destructive">{error}</p>}
             <div className="flex gap-3">
               <button type="submit" disabled={saving}

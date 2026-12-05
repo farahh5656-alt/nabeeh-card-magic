@@ -1,5 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { GOALS_KEY, listGoalsWithProgress, addGoal as addGoalDb, deleteGoal, type GoalWithProgress } from "@/lib/goals";
+import { parseBalance } from "@/lib/financial-profile";
 import { AppHeader } from "@/components/NamaaLogo";
 import { BottomNav } from "@/components/BottomNav";
 
@@ -13,69 +16,22 @@ export const Route = createFileRoute("/goals")({
   }),
 });
 
-interface Goal {
-  id: string;
-  emoji: string;
-  title: string;
-  target: number;
-  saved: number;
-  eta: string;
-  tip: string;
-  color: string;
+const COLORS = ["#4E7CB2", "#203F9A", "#E84797", "#94C2DA", "#E7A0CC"];
+
+function etaText(g: GoalWithProgress): string {
+  if (g.percent >= 100) return "تم تحقيق الهدف 🎉";
+  const days = Math.max(1, (Date.now() - new Date(g.created_at).getTime()) / 86400000);
+  if (g.saved <= 0) return "ابدأ بأول قرار";
+  const perDay = g.saved / days;
+  const d = new Date(Date.now() + (g.remaining / perDay) * 86400000);
+  return d.toLocaleDateString("ar-SA", { month: "long", year: "numeric" });
 }
 
-const INITIAL: Goal[] = [
-  {
-    id: "travel",
-    emoji: "✈️",
-    title: "سفر إلى اليابان",
-    target: 18000,
-    saved: 7200,
-    eta: "ديسمبر 2026",
-    tip: "زوّد ادخارك 250 ريال أسبوعياً لتصل قبل شهرين.",
-    color: "#4E7CB2",
-  },
-  {
-    id: "car",
-    emoji: "🚗",
-    title: "شراء سيارة جديدة",
-    target: 90000,
-    saved: 32000,
-    eta: "أغسطس 2027",
-    tip: "استفد من كاش باك البطاقة الملكية لتسريع الوصول.",
-    color: "#203F9A",
-  },
-  {
-    id: "home",
-    emoji: "🏠",
-    title: "منزل جديد",
-    target: 350000,
-    saved: 84000,
-    eta: "2029",
-    tip: "خصص 20% من الدخل الشهري للهدف السكني.",
-    color: "#E84797",
-  },
-  {
-    id: "edu",
-    emoji: "🎓",
-    title: "دراسة الماجستير",
-    target: 45000,
-    saved: 15600,
-    eta: "سبتمبر 2027",
-    tip: "ابحث عن منح جزئية لتقليل المبلغ المستهدف.",
-    color: "#94C2DA",
-  },
-  {
-    id: "laptop",
-    emoji: "💻",
-    title: "لابتوب جديد",
-    target: 8500,
-    saved: 5200,
-    eta: "أكتوبر 2026",
-    tip: "أنت على بُعد 3 قرارات ذكية فقط 🎯",
-    color: "#E7A0CC",
-  },
-];
+function tipText(g: GoalWithProgress): string {
+  if (g.percent >= 100) return "مبروك! وصلت هدفك، تقدر تبدأ هدف جديد 🎯";
+  if (g.saved <= 0) return "سجّل قرار ادخاري واربطه بهذا الهدف عشان يبدأ يتحرك.";
+  return `باقي لك ${g.remaining.toLocaleString("ar-SA")} ريال. كل قرار ادخاري تربطه بالهدف يقرّبك أكثر.`;
+}
 
 const TEMPLATES = [
   { emoji: "✈️", label: "سفر" },
@@ -86,27 +42,27 @@ const TEMPLATES = [
 ];
 
 function GoalsPage() {
-  const [goals, setGoals] = useState(INITIAL);
+  const queryClient = useQueryClient();
+  const { data: goals = [] } = useQuery({ queryKey: GOALS_KEY, queryFn: listGoalsWithProgress });
+  const [err, setErr] = useState("");
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ emoji: "🎯", title: "", target: "" });
 
-  const addGoal = () => {
-    if (!form.title || !form.target) return;
-    setGoals((g) => [
-      ...g,
-      {
-        id: crypto.randomUUID(),
-        emoji: form.emoji,
-        title: form.title,
-        target: Number(form.target),
-        saved: 0,
-        eta: "قريباً",
-        tip: "ابدأ بأول قرار ذكي اليوم!",
-        color: "#4E7CB2",
-      },
-    ]);
-    setOpen(false);
-    setForm({ emoji: "🎯", title: "", target: "" });
+  const addGoal = async () => {
+    const target = parseBalance(form.target);
+    if (!form.title.trim() || target === null || target <= 0) return setErr("اكتب اسم الهدف ومبلغ صحيح.");
+    try {
+      await addGoalDb(form.emoji, form.title.trim().slice(0, 100), target);
+      await queryClient.invalidateQueries({ queryKey: GOALS_KEY });
+      setOpen(false); setErr("");
+      setForm({ emoji: "🎯", title: "", target: "" });
+    } catch { setErr("ما قدرنا نحفظ الهدف، تأكد إنك مسجّل دخول."); }
+  };
+
+  const removeGoal = async (id: string) => {
+    if (!confirm("متأكد تبي تحذف هذا الهدف؟ قراراتك الادخارية بتبقى محفوظة.")) return;
+    await deleteGoal(id).catch(() => {});
+    queryClient.invalidateQueries({ queryKey: GOALS_KEY });
   };
 
   return (
@@ -128,8 +84,9 @@ function GoalsPage() {
       </section>
 
       <section className="mt-5 space-y-4 px-5">
-        {goals.map((g, i) => {
-          const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
+        {goals.map((g0, i) => {
+          const g = { ...g0, color: COLORS[i % COLORS.length]!, eta: etaText(g0), tip: tipText(g0) };
+          const pct = g.percent;
           return (
             <div
               key={g.id}
@@ -166,6 +123,8 @@ function GoalsPage() {
                 <span className="font-semibold text-primary">
                   {g.saved.toLocaleString("ar-SA")} / {g.target.toLocaleString("ar-SA")} SAR
                 </span>
+                <span className="text-muted-foreground">المتبقي: {g.remaining.toLocaleString("ar-SA")} SAR</span>
+                <button onClick={() => removeGoal(g.id)} className="font-semibold text-destructive">حذف</button>
               </div>
 
               <div className="mt-3 flex items-start gap-2 rounded-2xl bg-white/60 p-3 text-right">
@@ -212,7 +171,7 @@ function GoalsPage() {
             <label className="mt-3 block">
               <span className="mb-1.5 block text-right text-xs font-semibold text-primary">المبلغ المستهدف (SAR)</span>
               <input
-                type="number"
+                inputMode="decimal"
                 value={form.target}
                 onChange={(e) => setForm((f) => ({ ...f, target: e.target.value }))}
                 placeholder="10000"
@@ -220,6 +179,7 @@ function GoalsPage() {
               />
             </label>
 
+            {err && <p role="alert" className="mt-3 text-right text-xs font-semibold text-destructive">{err}</p>}
             <div className="mt-5 flex gap-2">
               <button
                 onClick={() => setOpen(false)}
